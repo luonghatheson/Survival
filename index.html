@@ -78,7 +78,8 @@
     padding: 16px;
     background: rgba(6, 12, 18, 0.55);
   }
-  .overlay-screen.hidden { display: none; }
+  .overlay-screen.hidden { display: none !important; }
+  #online-modal, #option-modal, #player-modal { z-index: 60 !important; }
 
   .card {
     width: min(460px, 100%);
@@ -207,7 +208,7 @@
   .slot .lbl { font-size: 8px; margin-top: 2px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   /* Modals */
-  #craft-modal, #sail-modal, #inv-modal, #chest-modal, #option-modal, #player-modal {
+  #craft-modal, #sail-modal, #inv-modal, #chest-modal, #option-modal, #player-modal, #online-modal {
     position: absolute; inset: 0; z-index: 45;
     display: flex; align-items: center; justify-content: center;
     padding: 14px; background: rgba(5, 9, 14, 0.72);
@@ -342,6 +343,23 @@
     #chat-box { bottom: 168px; width: min(240px, 64vw); }
     #chat-log { max-height: 76px; }
   }
+
+  #sleep-overlay {
+    position: fixed; inset: 0; z-index: 32; pointer-events: none;
+    background: rgba(6, 10, 22, 0.56); opacity: 0; transition: opacity 0.45s ease;
+    display: flex; align-items: flex-end; justify-content: center; padding-bottom: 112px;
+  }
+  #sleep-overlay.active { opacity: 1; }
+  #sleep-label {
+    background: rgba(12, 18, 30, 0.9); border: 2px solid #7ea6e0; outline: 2px solid #000;
+    color: #dbeafe; padding: 7px 14px; font-size: 12px; font-weight: 700; letter-spacing: 0.5px;
+    box-shadow: 3px 3px 0 #000;
+  }
+  .dur-bar {
+    position: absolute; left: 4px; right: 4px; bottom: 2px; height: 4px;
+    background: rgba(0,0,0,0.75); border: 1px solid #1b1f24; pointer-events: none;
+  }
+  .dur-fill { height: 100%; background: #58e36d; }
 </style>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
@@ -353,6 +371,7 @@
   <div id="scanlines"></div>
   <div id="damage-flash"></div>
   <div id="muzzle-flash"></div>
+  <div id="sleep-overlay"><div id="sleep-label">💤 ĐANG NGỦ... (3×) • [E] Thức dậy</div></div>
 
   <!-- Title Screen (Retro Pixel Menu) -->
   <div id="title-screen" class="overlay-screen">
@@ -391,6 +410,15 @@
         <div class="recipe-card" style="flex-direction:row; align-items:center; justify-content:space-between;">
           <span style="font-size:12px; font-weight:700;" id="opt-pix-lbl">📺 Đồ họa Pixel</span>
           <button id="btn-retro-title" class="btn btn-sm btn-secondary">BẬT</button>
+        </div>
+        <div class="recipe-card" style="flex-direction:row; align-items:center; justify-content:space-between;">
+          <span style="font-size:12px; font-weight:700;" id="opt-dist-lbl">👁 Tầm nhìn</span>
+          <select id="select-view-dist" class="px-input" style="width:auto; min-width:140px; padding:4px 6px; font-size:11px;">
+            <option value="220">Gần (220m)</option>
+            <option value="420">Vừa (420m)</option>
+            <option value="680" selected>Xa (680m)</option>
+            <option value="1280">Rất xa (1280m)</option>
+          </select>
         </div>
       </div>
     </div>
@@ -898,6 +926,12 @@
     recoilPitch: 0,
     recoilShake: 0,
     lang: 'vi',
+    viewDist: 680,
+    sleeping: false,
+    sleepShelter: null,
+    sleepPrePos: null,
+    sleepCrossedDawn: false,
+    toolDur: { axe: 60, pickaxe: 65, spear: 50, shotgun: 45 },
     playerName: 'Robinson',
     shirtColor: '#3b7dd8',
     pantsColor: '#2c3e50'
@@ -1828,12 +1862,104 @@
     worldGroup.add(pond);
   }
 
+  // --- Draw-Call Optimization: Shared Material Cache & Per-Group Geometry Merger ---
+  const _matCache = new Map();
+  function getSharedMat(key, factory) {
+    let m = _matCache.get(key);
+    if (!m) { m = factory(); _matCache.set(key, m); }
+    return m;
+  }
+
+  function mergeStaticGroup(group, skipNames = []) {
+    group.updateMatrixWorld(true);
+    const buckets = new Map();
+    const toRemove = [];
+    const tmpMat = new THREE.Matrix4();
+    const tmpPos = new THREE.Vector3();
+    const tmpNormMat = new THREE.Matrix3();
+    const tmpNorm = new THREE.Vector3();
+
+    group.children.forEach(ch => {
+      if (!ch.isMesh || !ch.geometry || !ch.material || skipNames.includes(ch.name)) return;
+      if (!ch.geometry.attributes.position) return;
+      let list = buckets.get(ch.material);
+      if (!list) { list = []; buckets.set(ch.material, list); }
+      list.push(ch);
+      toRemove.push(ch);
+    });
+
+    if (toRemove.length <= 1) return group;
+
+    buckets.forEach((meshes, mat) => {
+      if (meshes.length <= 1) {
+        toRemove.splice(toRemove.indexOf(meshes[0]), 1);
+        return;
+      }
+      let totalVerts = 0;
+      const parts = meshes.map(m => {
+        const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+        const pos = g.attributes.position;
+        if (!g.attributes.normal) g.computeVertexNormals();
+        totalVerts += pos.count;
+        m.updateMatrix();
+        return { g, matrix: m.matrix, hasUv: !!g.attributes.uv };
+      });
+      const posArr = new Float32Array(totalVerts * 3);
+      const normArr = new Float32Array(totalVerts * 3);
+      const uvArr = new Float32Array(totalVerts * 2);
+      let off = 0, anyUv = false;
+
+      parts.forEach(p => {
+        tmpMat.copy(p.matrix);
+        tmpNormMat.getNormalMatrix(tmpMat);
+        const pos = p.g.attributes.position;
+        const norm = p.g.attributes.normal;
+        const uv = p.g.attributes.uv;
+        if (uv) anyUv = true;
+        for (let i = 0; i < pos.count; i++) {
+          tmpPos.fromBufferAttribute(pos, i).applyMatrix4(tmpMat);
+          posArr[(off + i) * 3] = tmpPos.x;
+          posArr[(off + i) * 3 + 1] = tmpPos.y;
+          posArr[(off + i) * 3 + 2] = tmpPos.z;
+          tmpNorm.fromBufferAttribute(norm, i).applyMatrix3(tmpNormMat).normalize();
+          normArr[(off + i) * 3] = tmpNorm.x;
+          normArr[(off + i) * 3 + 1] = tmpNorm.y;
+          normArr[(off + i) * 3 + 2] = tmpNorm.z;
+          if (uv) {
+            uvArr[(off + i) * 2] = uv.getX(i);
+            uvArr[(off + i) * 2 + 1] = uv.getY(i);
+          }
+        }
+        off += pos.count;
+        p.g.dispose();
+      });
+
+      const merged = new THREE.BufferGeometry();
+      merged.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+      merged.setAttribute('normal', new THREE.BufferAttribute(normArr, 3));
+      if (anyUv) merged.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
+      const mesh = new THREE.Mesh(merged, mat);
+      mesh.matrixAutoUpdate = false;
+      mesh.updateMatrix();
+      group.add(mesh);
+    });
+
+    toRemove.forEach(m => { group.remove(m); });
+    return group;
+  }
+
+  function freezeStatic(obj) {
+    obj.updateMatrix();
+    obj.matrixAutoUpdate = false;
+    return obj;
+  }
+
   // --- Props Builders ---
   function createPalmTree(x, z, y) {
     const g = new THREE.Group();
     const leanX = (rand() - 0.5) * 0.26, leanZ = (rand() - 0.5) * 0.26;
     let cx = 0, cy = 0, cz = 0;
-    const barkMat = new THREE.MeshStandardMaterial({ map: textures.bark, color: 0x9c7248, flatShading: true });
+    const barkMat = getSharedMat('palmBark', () => new THREE.MeshStandardMaterial({ map: textures.bark, color: 0x9c7248, flatShading: true }));
     for (let i = 0; i < 4; i++) {
       const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.28 - i * 0.04, 0.34 - i * 0.04, 1.75, 5), barkMat);
       seg.position.set(cx, cy + 0.8, cz);
@@ -1842,7 +1968,7 @@
       g.add(seg);
       cx += leanX * (0.5 + i * 0.2); cz += leanZ * (0.5 + i * 0.2); cy += 1.5;
     }
-    const leafMat = new THREE.MeshStandardMaterial({ map: textures.leaf, color: 0x5ab84c, flatShading: true, side: THREE.DoubleSide });
+    const leafMat = getSharedMat('palmLeaf', () => new THREE.MeshStandardMaterial({ map: textures.leaf, color: 0x5ab84c, flatShading: true, side: THREE.DoubleSide }));
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * Math.PI * 2 + rand() * 0.3;
       const frond = new THREE.Mesh(new THREE.ConeGeometry(0.62, 3.1, 4), leafMat);
@@ -1853,21 +1979,23 @@
       frond.rotation.x = 1.24;
       g.add(frond);
     }
-    const cocoMat = new THREE.MeshStandardMaterial({ color: 0x6b4322, flatShading: true });
+    const cocoMat = getSharedMat('palmCoco', () => new THREE.MeshStandardMaterial({ color: 0x6b4322, flatShading: true }));
     const coco = new THREE.Mesh(new THREE.IcosahedronGeometry(0.24, 0), cocoMat);
     coco.position.set(cx + 0.25, cy - 0.35, cz);
     g.add(coco);
+    mergeStaticGroup(g);
     g.position.set(x, y - 0.25, z);
-    return g;
+    return freezeStatic(g);
   }
 
   function createPineTree(x, z, y, tint = 0x2e7539) {
     const g = new THREE.Group();
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.38, 2.2, 5), new THREE.MeshStandardMaterial({ map: textures.bark, color: tint === 0x3b3532 ? 0x332d2a : 0x765031, flatShading: true }));
+    const trunkCol = tint === 0x3b3532 ? 0x332d2a : 0x765031;
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.38, 2.2, 5), getSharedMat('pineTrunk_' + trunkCol, () => new THREE.MeshStandardMaterial({ map: textures.bark, color: trunkCol, flatShading: true })));
     trunk.position.y = 1.0;
     g.add(trunk);
     if (tint !== 0x3b3532) {
-      const pineMat = new THREE.MeshStandardMaterial({ map: textures.leaf, color: tint, flatShading: true });
+      const pineMat = getSharedMat('pineLeaf_' + tint, () => new THREE.MeshStandardMaterial({ map: textures.leaf, color: tint, flatShading: true }));
       [{ y: 2.8, r: 2.1, h: 2.7 }, { y: 4.4, r: 1.55, h: 2.3 }, { y: 5.8, r: 1.05, h: 1.9 }].forEach(t => {
         const cone = new THREE.Mesh(new THREE.ConeGeometry(t.r, t.h, 5), pineMat);
         cone.position.y = t.y; cone.rotation.y = rand() * Math.PI;
@@ -1876,55 +2004,107 @@
     } else {
       // Charred volcano dead tree branches
       [-1, 1].forEach(s => {
-        const br = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 1.5, 4), new THREE.MeshStandardMaterial({ color: 0x2a2422, flatShading: true }));
+        const br = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 1.5, 4), getSharedMat('charredBranch', () => new THREE.MeshStandardMaterial({ color: 0x2a2422, flatShading: true })));
         br.position.set(s * 0.45, 2.4, 0); br.rotation.z = s * -0.7;
         g.add(br);
       });
     }
+    mergeStaticGroup(g);
     g.position.set(x, y - 0.2, z);
-    return g;
+    return freezeStatic(g);
   }
 
   function createRock(x, z, y, big = false, colorHex = 0x879099) {
-    const r = big ? 1.5 + rand() * 0.8 : 0.78 + rand() * 0.45;
-    const geo = new THREE.DodecahedronGeometry(r, 0);
-    const pos = geo.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      pos.setY(i, pos.getY(i) * (0.65 + rand() * 0.35));
-      pos.setX(i, pos.getX(i) * (0.9 + rand() * 0.22));
+    const g = new THREE.Group();
+    const r = big ? 1.55 + rand() * 0.75 : 0.82 + rand() * 0.42;
+    const isVolc = colorHex === 0x3b3533;
+    const mainMat = getSharedMat('rock_' + colorHex, () => new THREE.MeshStandardMaterial({ color: colorHex, flatShading: true, roughness: 0.94 }));
+    const darkHex = isVolc ? 0x26211f : 0x677078;
+    const darkMat = getSharedMat('rockDark_' + darkHex, () => new THREE.MeshStandardMaterial({ color: darkHex, flatShading: true, roughness: 0.96 }));
+
+    // Main faceted sculpted boulder with flatter base so it seats firmly on terrain
+    const mainGeo = new THREE.DodecahedronGeometry(r, 1);
+    const mp = mainGeo.attributes.position;
+    for (let i = 0; i < mp.count; i++) {
+      let vx = mp.getX(i), vy = mp.getY(i), vz = mp.getZ(i);
+      const n = 0.82 + (Math.sin(vx * 2.1 + vz * 1.7) * 0.12 + Math.cos(vy * 2.5) * 0.08);
+      vx *= n * (0.95 + rand() * 0.1);
+      vz *= n * (0.92 + rand() * 0.12);
+      if (vy < 0) vy *= 0.42;
+      else vy *= (0.72 + rand() * 0.18);
+      mp.setXYZ(i, vx, vy, vz);
     }
-    geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: colorHex, flatShading: true, roughness: 0.92 }));
-    m.position.set(x, y + r * 0.22, z);
-    m.rotation.set(rand() * 0.5, rand() * Math.PI, rand() * 0.5);
-    return m;
+    mainGeo.computeVertexNormals();
+    const mainMesh = new THREE.Mesh(mainGeo, mainMat);
+    mainMesh.position.y = r * 0.28;
+    mainMesh.rotation.y = rand() * Math.PI * 2;
+    g.add(mainMesh);
+
+    // Stratified side buttress boulders (2 accent stones around base)
+    const sideCount = big ? 3 : 2;
+    for (let i = 0; i < sideCount; i++) {
+      const a = (i / sideCount) * Math.PI * 2 + rand() * 0.9;
+      const sr = r * (0.42 + rand() * 0.22);
+      const sGeo = new THREE.DodecahedronGeometry(sr, 0);
+      const sp = sGeo.attributes.position;
+      for (let k = 0; k < sp.count; k++) {
+        sp.setY(k, sp.getY(k) * (sp.getY(k) < 0 ? 0.45 : 0.78));
+      }
+      sGeo.computeVertexNormals();
+      const sMesh = new THREE.Mesh(sGeo, i % 2 === 0 ? darkMat : mainMat);
+      sMesh.position.set(Math.cos(a) * r * 0.72, sr * 0.28, Math.sin(a) * r * 0.72);
+      sMesh.rotation.set(rand() * 0.25, rand() * Math.PI, rand() * 0.25);
+      g.add(sMesh);
+    }
+
+    // Subtle top ridge slab / moss cap (or glowing magma fissure on volcanic rocks!)
+    if (isVolc) {
+      const emberMat = getSharedMat('rockEmber', () => new THREE.MeshBasicMaterial({ color: 0xff6b24 }));
+      const crack = new THREE.Mesh(new THREE.BoxGeometry(r * 0.75, 0.08, 0.16), emberMat);
+      crack.position.set(0, r * 0.62, 0);
+      crack.rotation.set(0.15, rand() * Math.PI, 0.2);
+      g.add(crack);
+    } else if (big && rand() < 0.68) {
+      const mossMat = getSharedMat('rockMoss', () => new THREE.MeshStandardMaterial({ color: 0x4d7c3f, flatShading: true, roughness: 0.98 }));
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.42, r * 0.58, r * 0.16, 6), mossMat);
+      cap.position.set((rand() - 0.5) * r * 0.18, r * 0.78, (rand() - 0.5) * r * 0.18);
+      cap.rotation.set((rand() - 0.5) * 0.2, rand() * Math.PI, (rand() - 0.5) * 0.2);
+      g.add(cap);
+    }
+
+    mergeStaticGroup(g);
+    g.position.set(x, y - 0.06, z);
+    g.rotation.y = rand() * Math.PI * 2;
+    return freezeStatic(g);
   }
 
   function createBerryBush(x, z, y) {
     const g = new THREE.Group();
-    const bushMat = new THREE.MeshStandardMaterial({ color: 0x3b8636, flatShading: true });
+    const bushMat = getSharedMat('bushLeaf', () => new THREE.MeshStandardMaterial({ color: 0x3b8636, flatShading: true }));
     for (let i = 0; i < 3; i++) {
       const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55 + rand() * 0.18, 0), bushMat);
       b.position.set((i - 1) * 0.42, 0.38, (rand() - 0.5) * 0.35);
       g.add(b);
     }
-    const berryMat = new THREE.MeshStandardMaterial({ color: 0xe63b52, emissive: 0x3b0810, flatShading: true });
+    const berryMat = getSharedMat('bushBerry', () => new THREE.MeshStandardMaterial({ color: 0xe63b52, emissive: 0x3b0810, flatShading: true }));
     const berries = new THREE.Group(); berries.name = 'berries';
     for (let i = 0; i < 5; i++) {
       const be = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), berryMat);
       be.position.set((rand() - 0.5) * 1.1, 0.42 + rand() * 0.4, (rand() - 0.5) * 0.8);
       berries.add(be);
     }
+    mergeStaticGroup(g, ['berries']);
+    mergeStaticGroup(berries);
     g.add(berries);
     g.position.set(x, y - 0.08, z);
-    return g;
+    return freezeStatic(g);
   }
 
   function createCrate(x, z, y) {
     const g = new THREE.Group();
-    const box = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.92, 0.96), new THREE.MeshStandardMaterial({ map: textures.plank, color: 0xc29356, flatShading: true }));
+    const box = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.92, 0.96), getSharedMat('crateBox', () => new THREE.MeshStandardMaterial({ map: textures.plank, color: 0xc29356, flatShading: true })));
     box.position.y = 0.46;
-    const strap = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.12, 1.0), new THREE.MeshStandardMaterial({ color: 0x4b4f54, flatShading: true }));
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.12, 1.0), getSharedMat('crateStrap', () => new THREE.MeshStandardMaterial({ color: 0x4b4f54, flatShading: true })));
     strap.position.y = 0.46;
     g.add(box, strap);
     g.position.set(x, y, z);
@@ -2774,6 +2954,23 @@
   }
 
   // --- HUD & Hotbar (Only shows OWNED/CRAFTED items; otherwise blank slot!) ---
+  const TOOL_MAX_DUR = { axe: 60, pickaxe: 65, spear: 50, shotgun: 45 };
+  function damageTool(toolId, amt = 1) {
+    if (!toolId || !TOOL_MAX_DUR[toolId] || !state.tools[toolId]) return;
+    if (state.toolDur[toolId] === undefined) state.toolDur[toolId] = TOOL_MAX_DUR[toolId];
+    state.toolDur[toolId] = Math.max(0, state.toolDur[toolId] - amt);
+    if (state.toolDur[toolId] <= 0) {
+      const label = ITEM_META[toolId] ? ITEM_META[toolId].name : toolId;
+      gridRemoveItem(toolId, 1);
+      state.tools[toolId] = false;
+      state.toolDur[toolId] = TOOL_MAX_DUR[toolId];
+      AudioFX.mine();
+      toast(`💥 ${label} đã bị hỏng! Hãy chế tạo hoặc tìm cái mới.`);
+      updateHotbar();
+      updateViewModel();
+    }
+  }
+
   function updateHotbar() {
     const buildSlot = HOTBAR[6];
     const order = ['campfire', 'shelter', 'fence', 'collector', 'chest', 'raft'];
@@ -2808,8 +3005,15 @@
         }
       }
       btn.className = 'slot' + (state.selectedSlot === idx ? ' selected' : '') + (!hasItem ? ' empty-slot' : '');
+      let durHtml = '';
+      if (hasItem && s.kind === 'tool' && TOOL_MAX_DUR[s.id]) {
+        const cur = state.toolDur[s.id] !== undefined ? state.toolDur[s.id] : TOOL_MAX_DUR[s.id];
+        const pct = clamp(Math.round((cur / TOOL_MAX_DUR[s.id]) * 100), 0, 100);
+        const col = pct > 55 ? '#58e36d' : pct > 25 ? '#ffd447' : '#ff5050';
+        durHtml = `<div class="dur-bar"><div class="dur-fill" style="width:${pct}%;background:${col}"></div></div>`;
+      }
       btn.innerHTML = hasItem
-        ? `<span class="num">${idx + 1}</span><span class="ico">${ico}</span><span class="lbl">${lbl}</span>${cnt !== '' ? `<span class="cnt">${cnt}</span>` : ''}`
+        ? `<span class="num">${idx + 1}</span><span class="ico">${ico}</span><span class="lbl">${lbl}</span>${cnt !== '' ? `<span class="cnt">${cnt}</span>` : ''}${durHtml}`
         : `<span class="num">${idx + 1}</span>`;
       btn.addEventListener('click', (e) => { e.stopPropagation(); selectSlot(idx); });
       bar.appendChild(btn);
@@ -2904,7 +3108,7 @@
         }
         gridAddItem(outId, outQty, true);
         state.stats.crafted++; AudioFX.craft();
-        if (r.type === 'tool') { selectSlot(HOTBAR.findIndex(s => s.id === r.id)); toast(`Đã chế tạo ${r.name} (${ITEM_META[r.id].w}×${ITEM_META[r.id].h})!`); }
+        if (r.type === 'tool') { if (TOOL_MAX_DUR[r.id]) state.toolDur[r.id] = TOOL_MAX_DUR[r.id]; selectSlot(HOTBAR.findIndex(s => s.id === r.id)); toast(`Đã chế tạo ${r.name} (${ITEM_META[r.id].w}×${ITEM_META[r.id].h})!`); }
         else if (r.type === 'item') { toast(`Nhận +${r.qty} ${r.icon} ${r.name}!`); }
         else { HOTBAR[6].id = r.id; selectSlot(6); toast(`Nhận ${r.name}! Nhấn phím 7 để đặt.`); }
         updateHUD(); renderCraftModal();
@@ -3069,6 +3273,7 @@
     state.recoilShake = 0.22;
     AudioFX.shotgun();
     startVmAnim('shotgun', 0.58);
+    damageTool('shotgun', 1);
 
     // Pellet cone hitscan up to 34 units
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
@@ -3130,7 +3335,7 @@
       const placeY = slot.id === 'raft' ? WATER_LEVEL + 0.04 : p.y;
       mesh.position.set(p.x, placeY, p.z); mesh.rotation.y = state.buildRotation;
       worldGroup.add(mesh);
-      const st = { type: slot.id, mesh, x: p.x, y: placeY, z: p.z, charge: 100, fuel: 100, items: slot.id === 'chest' ? [] : null };
+      const st = { type: slot.id, mesh, x: p.x, y: placeY, z: p.z, rot: state.buildRotation || 0, charge: 100, fuel: 100, items: slot.id === 'chest' ? [] : null };
       if (slot.id === 'campfire') {
         const light = new THREE.PointLight(0xff9636, 2.3, 24, 1.5);
         light.position.set(p.x, placeY + 1.5, p.z); scene.add(light);
@@ -3152,7 +3357,8 @@
       const dmg = activeTool === 'spear' ? 28 : activeTool === 'axe' ? 19 : activeTool === 'pickaxe' ? 15 : 10;
       AudioFX.hit();
       damageCreature(target.obj, dmg, 1.1);
-      updateHUD();
+      if (activeTool !== 'hand') damageTool(activeTool, 1);
+      updateHotbar(); updateHUD();
       return;
     }
 
@@ -3172,6 +3378,7 @@
       if (isWood) { AudioFX.chop(); spawnParticles(r.x, r.y + 1.0, r.z, 0x99693b, 7, 3.8); }
       else { AudioFX.mine(); spawnParticles(r.x, r.y + 0.8, r.z, 0xa8b0b8, 7, 4.0); }
       r.hp -= dmg;
+      if (activeTool !== 'hand') damageTool(activeTool, 1);
       r.mesh.rotation.z += (Math.random() - 0.5) * 0.14;
       if (r.hp <= 0) {
         worldGroup.remove(r.mesh); resources = resources.filter(o => o !== r);
@@ -3251,14 +3458,16 @@
         }
         updateHotbar(); updateHUD();
       } else if (s.type === 'shelter') {
+        if (state.sleeping) { wakeUpFromShelter(true); return; }
         const isNight = state.timeOfDay < 0.24 || state.timeOfDay > 0.74;
         if (isNight) {
-          state.timeOfDay = 0.27; state.day++; state.stats.daysSurvived = state.day; saveBestDay(state.day);
-          state.hp = clamp(state.hp + 38, 0, 100); state.warmth = 100;
-          state.hunger = clamp(state.hunger - 12, 0, 100); state.thirst = clamp(state.thirst - 14, 0, 100);
-          creatures.filter(c => c.kind === 'spirit').forEach(sp => worldGroup.remove(sp.mesh));
-          creatures = creatures.filter(c => c.kind !== 'spirit');
-          AudioFX.sleep(); toast(`☀️ Ngủ ngon trong lều! Bình minh Ngày ${state.day}`); updateHUD();
+          state.sleeping = true;
+          state.sleepShelter = s;
+          state.sleepPrePos = { x: player.x, y: player.y, z: player.z, yaw: player.yaw, pitch: player.pitch };
+          state.sleepCrossedDawn = false;
+          if ($('sleep-overlay')) $('sleep-overlay').classList.add('active');
+          AudioFX.sleep();
+          toast('💤 Đang ngủ trong lều (tua nhanh 3× tới sáng)...');
         } else toast('Chỉ ngủ được lúc hoàng hôn hoặc ban đêm!');
       } else if (s.type === 'collector') {
         if (s.charge >= 25) { state.thirst = 100; s.charge = 0; AudioFX.drink(); toast('💧 Đã uống nước ngọt từ thùng hứng mưa!'); }
@@ -3270,6 +3479,28 @@
         openSailModal();
       }
     }
+  }
+
+  function wakeUpFromShelter(early = false) {
+    if (!state.sleeping) return;
+    state.sleeping = false;
+    if (state.sleepPrePos) {
+      player.x = state.sleepPrePos.x;
+      player.y = state.sleepPrePos.y;
+      player.z = state.sleepPrePos.z;
+      player.yaw = state.sleepPrePos.yaw;
+      player.pitch = state.sleepPrePos.pitch;
+    }
+    state.sleepShelter = null;
+    state.sleepPrePos = null;
+    if ($('sleep-overlay')) $('sleep-overlay').classList.remove('active');
+    if (early) {
+      toast('Đã thức dậy sớm.');
+    } else {
+      creatures.forEach(c => { if ((c.kind === 'spirit' || c.kind === 'zombie') && !c.dying) startCreatureDeath(c); });
+      toast(`☀️ Bình minh Ngày ${state.day}! Ngủ ngon trong lều.`);
+    }
+    updateHUD();
   }
 
   function showDeathScreen() {
@@ -3289,6 +3520,8 @@
     state.mode = 'playing'; state.day = 1; state.timeOfDay = 0.28;
     state.hp = 100; state.hunger = 100; state.thirst = 100; state.warmth = 100;
     state.stats = { gathered: 0, crafted: 0, built: 0, slain: 0, daysSurvived: 1, shotsFired: 0 };
+    state.sleeping = false; state.sleepShelter = null; if ($('sleep-overlay')) $('sleep-overlay').classList.remove('active');
+    state.toolDur = { axe: 60, pickaxe: 65, spear: 50, shotgun: 45 };
     initStarterGrid();
     pirateBandActive = false;
     pirateBandTimer = (0.85 + Math.random() * 0.75) * DAY_DURATION; // First pirate band in ~1 day
@@ -3328,7 +3561,8 @@
     if (state.mode === 'playing' && (e.code === 'KeyI' || e.code === 'KeyB')) { toggleInv(); return; }
     if (state.mode !== 'playing') return;
     if (e.code === 'KeyC') toggleCraft();
-    else if (e.code === 'KeyE') performInteract();
+    else if (e.code === 'KeyE') { if (state.sleeping) wakeUpFromShelter(true); else performInteract(); }
+    else if (e.code === 'Escape' && state.sleeping) { wakeUpFromShelter(true); return; }
     else if (e.code === 'KeyF') performPrimaryAction();
     else if (e.code === 'KeyR') { state.buildRotation += Math.PI / 8; toast('Đã xoay hướng công trình'); }
     else if (e.code === 'KeyM') toggleMute();
@@ -3424,6 +3658,15 @@
     $('opt-lang-lbl').textContent = en ? '🌐 Language' : '🌐 Ngôn ngữ';
     $('btn-opt-lang').textContent = en ? 'ENGLISH' : 'TIẾNG VIỆT';
     $('opt-pix-lbl').textContent = en ? '📺 Pixel Filter' : '📺 Đồ họa Pixel';
+    if ($('opt-dist-lbl')) $('opt-dist-lbl').textContent = en ? '👁 View Distance' : '👁 Tầm nhìn';
+    const svd = $('select-view-dist');
+    if (svd && svd.options.length >= 4) {
+      svd.options[0].text = en ? 'Near (220m)' : 'Gần (220m)';
+      svd.options[1].text = en ? 'Medium (420m)' : 'Vừa (420m)';
+      svd.options[2].text = en ? 'Far (680m)' : 'Xa (680m)';
+      svd.options[3].text = en ? 'Ultra (1280m)' : 'Rất xa (1280m)';
+      svd.value = String(state.viewDist || 680);
+    }
     $('pl-heading').textContent = en ? '🧑 PLAYER SETTING' : '🧑 NHÂN VẬT (PLAYER SETTING)';
     $('pl-name-lbl').textContent = en ? 'Character Name:' : 'Tên nhân vật:';
     $('pl-shirt-lbl').textContent = en ? 'Shirt Color:' : 'Màu áo:';
@@ -3457,11 +3700,21 @@
     });
   }
 
+  function applyViewDist() {
+    const d = clamp(parseInt(state.viewDist, 10) || 680, 180, 1400);
+    state.viewDist = d;
+    camera.far = d;
+    camera.updateProjectionMatrix();
+    const sel = $('select-view-dist');
+    if (sel && String(sel.value) !== String(d)) sel.value = String(d);
+  }
+
   function savePrefs() {
     try {
       localStorage.setItem('daohoang_prefs', JSON.stringify({
         lang: state.lang, playerName: state.playerName,
-        shirtColor: state.shirtColor, pantsColor: state.pantsColor
+        shirtColor: state.shirtColor, pantsColor: state.pantsColor,
+        viewDist: state.viewDist
       }));
     } catch (_) {}
   }
@@ -3474,6 +3727,7 @@
       if (p.playerName) state.playerName = p.playerName;
       if (p.shirtColor) state.shirtColor = p.shirtColor;
       if (p.pantsColor) state.pantsColor = p.pantsColor;
+      if (p.viewDist) state.viewDist = clamp(parseInt(p.viewDist, 10) || 680, 180, 1400);
     } catch (_) {}
   }
 
@@ -3481,6 +3735,13 @@
   $('btn-close-option').addEventListener('click', () => { $('option-modal').classList.add('hidden'); });
   $('btn-opt-music').addEventListener('click', () => { toggleMute(); applyLanguage(); });
   $('btn-opt-lang').addEventListener('click', () => { state.lang = state.lang === 'vi' ? 'en' : 'vi'; savePrefs(); applyLanguage(); });
+  if ($('select-view-dist')) {
+    $('select-view-dist').addEventListener('change', (e) => {
+      state.viewDist = clamp(parseInt(e.target.value, 10) || 680, 180, 1400);
+      applyViewDist();
+      savePrefs();
+    });
+  }
   $('btn-open-player').addEventListener('click', () => { renderPlayerSwatches(); applyLanguage(); $('player-modal').classList.remove('hidden'); });
   $('btn-close-player').addEventListener('click', () => {
     state.playerName = ($('input-player-name').value || 'Robinson').trim().slice(0, 16) || 'Robinson';
@@ -3565,10 +3826,21 @@
 
   function updateDayNight(dt, t) {
     if (state.mode === 'playing') {
-      state.timeOfDay += dt / DAY_DURATION;
+      const timeMult = state.sleeping ? 3.0 : 1.0;
+      const prevT = state.timeOfDay;
+      state.timeOfDay += (dt * timeMult) / DAY_DURATION;
       if (state.timeOfDay >= 1) {
         state.timeOfDay -= 1; state.day++; state.stats.daysSurvived = state.day; saveBestDay(state.day);
-        toast(`☀️ Bình minh Ngày ${state.day}!`);
+        if (!state.sleeping) toast(`☀️ Bình minh Ngày ${state.day}!`);
+      }
+      if (state.sleeping) {
+        state.hp = clamp(state.hp + dt * 6.5, 0, 100);
+        state.warmth = clamp(state.warmth + dt * 16, 0, 100);
+        state.hunger = clamp(state.hunger - dt * 0.28, 0, 100);
+        state.thirst = clamp(state.thirst - dt * 0.34, 0, 100);
+        if (prevT < 0.26 && state.timeOfDay >= 0.26 && state.timeOfDay < 0.72) {
+          wakeUpFromShelter(false);
+        }
       }
     }
     const ang = (state.timeOfDay - 0.25) * Math.PI * 2;
@@ -3582,7 +3854,8 @@
     const sunsetF = clamp(1 - Math.abs(elev - 0.08) / 0.26, 0, 1);
     const skyCol = new THREE.Color(0x0b1224).lerp(new THREE.Color(0x6db9e8), dayF).lerp(new THREE.Color(0xe6844d), sunsetF * 0.58);
     scene.background.copy(skyCol); scene.fog.color.copy(skyCol);
-    scene.fog.density = lerp(0.0095, 0.0034, dayF);
+    const distScale = 680 / Math.max(180, state.viewDist || 680);
+    scene.fog.density = lerp(0.0095, 0.0034, dayF) * clamp(Math.pow(distScale, 0.85), 0.65, 2.8);
     sunLight.intensity = lerp(0.14, 1.18, dayF); hemiLight.intensity = lerp(0.24, 0.80, dayF);
     starMat.opacity = clamp(1 - dayF * 1.4, 0, 0.92);
 
@@ -3686,7 +3959,7 @@
       const inWater = groundNow < WATER_LEVEL - 0.15;
       if (inWater) spd *= 0.65;
 
-      if (moving) {
+      if (moving && !state.sleeping) {
         const len = Math.hypot(fwd, side); fwd /= len; side /= len;
         const sinY = Math.sin(player.yaw), cosY = Math.cos(player.yaw);
         const nx = clamp(player.x + (-sinY * fwd + cosY * side) * spd * dt, -560, 560);
@@ -3721,10 +3994,22 @@
       player.vy -= 18.0 * dt; player.y += player.vy * dt;
       if (player.y <= gy + player.height) { player.y = gy + player.height; player.vy = 0; player.onGround = true; }
 
-      const shakeX = (Math.random() - 0.5) * state.recoilShake * 0.08;
-      const shakeY = (Math.random() - 0.5) * state.recoilShake * 0.08;
-      camera.position.set(player.x + shakeX, player.y + shakeY + (moving && player.onGround ? Math.sin(player.bob) * 0.085 : 0), player.z);
-      camera.rotation.set(clamp(player.pitch + state.recoilPitch, -1.42, 1.42), player.yaw, 0, 'YXZ');
+      if (state.sleeping && state.sleepShelter) {
+        const sh = state.sleepShelter;
+        const sr = sh.rot || 0;
+        const sinR = Math.sin(sr), cosR = Math.cos(sr);
+        // Inside shelter above sleeping mat looking gently toward the open doorway
+        const lx = -0.25, lz = -0.45;
+        const cx = sh.x + lx * cosR + lz * sinR;
+        const cz = sh.z - lx * sinR + lz * cosR;
+        camera.position.set(cx, sh.y + 1.08 + Math.sin(t * 0.9) * 0.03, cz);
+        camera.rotation.set(0.08 + Math.sin(t * 0.5) * 0.02, sr + Math.PI, 0, 'YXZ');
+      } else {
+        const shakeX = (Math.random() - 0.5) * state.recoilShake * 0.08;
+        const shakeY = (Math.random() - 0.5) * state.recoilShake * 0.08;
+        camera.position.set(player.x + shakeX, player.y + shakeY + (moving && player.onGround ? Math.sin(player.bob) * 0.085 : 0), player.z);
+        camera.rotation.set(clamp(player.pitch + state.recoilPitch, -1.42, 1.42), player.yaw, 0, 'YXZ');
+      }
 
       // Heavy, realistic weighted multi-phase tool & gun animations + inertia sway
       lookSwayX = lerp(lookSwayX, 0, Math.min(1, dt * 8));
@@ -4016,7 +4301,24 @@
       } else { $('crosshair').classList.remove('active'); promptBox.classList.remove('show'); }
 
       syncOnlinePlayers(dt);
-      hudTimer += dt; if (hudTimer >= 0.16) { hudTimer = 0; updateHUD(); }
+      hudTimer += dt;
+      if (hudTimer >= 0.16) {
+        hudTimer = 0;
+        updateHUD();
+        const cullSq = (state.viewDist + 20) * (state.viewDist + 20);
+        for (let i = 0; i < resources.length; i++) {
+          const r = resources[i];
+          if (!r.mesh) continue;
+          const dx = r.x - player.x, dz = r.z - player.z;
+          r.mesh.visible = (dx * dx + dz * dz) <= cullSq;
+        }
+        for (let i = 0; i < structures.length; i++) {
+          const s = structures[i];
+          if (!s.mesh) continue;
+          const dx = s.x - player.x, dz = s.z - player.z;
+          s.mesh.visible = (dx * dx + dz * dz) <= cullSq;
+        }
+      }
       mmTimer += dt; if (mmTimer >= 0.4) { mmTimer = 0; drawMinimap(); }
     }
 
@@ -4388,6 +4690,7 @@
 
   window.addEventListener('load', () => {
     loadPrefs();
+    applyViewDist();
     applyLanguage();
     initStarterGrid();
     pirateBandTimer = (0.85 + Math.random() * 0.75) * DAY_DURATION;
