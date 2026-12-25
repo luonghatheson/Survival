@@ -34,7 +34,7 @@
     overflow: hidden;
     background: var(--bg);
     color: var(--text);
-    font-family: "Courier New", "Lucida Console", ui-monospace, monospace;
+    font-family: 'VT323', 'Courier New', monospace;
     text-rendering: optimizeSpeed;
   }
 
@@ -272,20 +272,41 @@
 
   #touch-ui { position: absolute; inset: 0; pointer-events: none; z-index: 18; display: none; }
   #touch-ui.show { display: block; }
-  .dpad { position: absolute; left: 14px; bottom: 92px; width: 120px; height: 120px; pointer-events: auto; }
-  .dpad button, .touch-btns button {
-    position: absolute; width: 40px; height: 40px;
-    border: 2px solid var(--border-hi); outline: 2px solid #000;
-    background: rgba(16, 22, 29, 0.85); color: var(--text);
-    font-size: 15px; font-weight: 700; font-family: inherit; touch-action: none;
+  #joy-base {
+    position: absolute; left: 18px; bottom: 72px; width: 112px; height: 112px;
+    border-radius: 50%; background: rgba(12, 18, 28, 0.45);
+    border: 3px solid rgba(180, 200, 225, 0.55); box-shadow: 0 0 0 2px #000;
+    pointer-events: auto; touch-action: none;
+    display: flex; align-items: center; justify-content: center;
   }
-  .dpad .up { left: 40px; top: 0; } .dpad .down { left: 40px; bottom: 0; }
-  .dpad .left { left: 0; top: 40px; } .dpad .right { right: 0; top: 40px; }
-  .touch-btns { position: absolute; right: 14px; bottom: 92px; width: 124px; height: 120px; pointer-events: auto; }
-  .touch-btns .t-act { right: 0; bottom: 44px; width: 56px; height: 52px; background: #c97f22; color: #160e04; }
-  .touch-btns .t-use { right: 64px; bottom: 44px; width: 52px; height: 44px; font-size: 12px; }
-  .touch-btns .t-jump { right: 0; bottom: 0; width: 56px; height: 36px; font-size: 10px; }
-  .touch-btns .t-rot { right: 64px; bottom: 0; width: 52px; height: 36px; font-size: 10px; }
+  #joy-knob {
+    width: 46px; height: 46px; border-radius: 50%;
+    background: rgba(235, 210, 145, 0.85); border: 2px solid #000;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.4);
+    pointer-events: none; transform: translate(0px, 0px);
+  }
+  .touch-btns button {
+    position: absolute;
+    border: 2px solid var(--border-hi); outline: 2px solid #000;
+    background: rgba(16, 22, 29, 0.82); color: var(--text);
+    font-size: 13px; font-weight: 700; font-family: inherit; touch-action: none;
+  }
+  .touch-btns { position: absolute; right: 14px; bottom: 68px; width: 162px; height: 142px; pointer-events: none; }
+  .touch-btns button { pointer-events: auto; }
+  .touch-btns .t-act {
+    right: 0; bottom: 44px; width: 78px; height: 78px; border-radius: 50%;
+    background: rgba(209, 130, 32, 0.86); color: #160e04; font-size: 13px;
+    border: 3px solid #ffe388; outline: 2px solid #000;
+  }
+  .touch-btns .t-act.held { background: rgba(240, 165, 50, 0.96); transform: scale(0.96); }
+  .touch-btns .t-use {
+    right: 88px; bottom: 62px; width: 52px; height: 52px; border-radius: 50%;
+    background: rgba(48, 152, 92, 0.9); color: #f4fff7; border: 2px solid #9df7a8;
+    font-size: 15px; display: none;
+  }
+  .touch-btns .t-use.show { display: block; }
+  .touch-btns .t-jump { right: 6px; bottom: 0; width: 66px; height: 34px; font-size: 10px; }
+  .touch-btns .t-rot { right: 82px; bottom: 0; width: 56px; height: 34px; font-size: 10px; }
 
   .end-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 14px 0 18px; font-size: 12px; }
   .stat-cell { background: #0c1117; border: 2px solid #3c4b5a; padding: 8px 10px; }
@@ -330,7 +351,7 @@
   #chat-form { display: flex; gap: 4px; }
   #chat-input {
     flex: 1; background: rgba(12, 16, 24, 0.88); border: 2px solid #5e6d87;
-    color: #f4f7fb; font-family: 'Courier New', monospace; font-size: 11px;
+    color: #f4f7fb; font-family: 'VT323', 'Courier New', monospace; font-size: 11px;
     padding: 4px 6px; outline: none;
   }
   #chat-input:focus { border-color: #ffe388; }
@@ -339,9 +360,31 @@
     font-size: 10px; color: #9df7a8; border: 2px solid #4d8a55; background: rgba(12, 22, 14, 0.85);
     padding: 2px 6px; display: inline-flex; align-items: center; gap: 6px;
   }
-  @media (max-width: 680px) {
-    #chat-box { bottom: 168px; width: min(240px, 64vw); }
-    #chat-log { max-height: 76px; }
+  @media (max-width: 768px) {
+    #top-bar { padding: 6px; gap: 4px; }
+    .bars { min-width: 108px; padding: 4px 6px; gap: 2px; }
+    .bar-row { font-size: 9px; gap: 3px; }
+    .bar-track { height: 7px; }
+    #minimap { width: 58px; height: 58px; }
+    #island-label { font-size: 8.5px; padding: 1px 4px; }
+    #clock-box { font-size: 9.5px; padding: 3px 6px; }
+    #objective-pill, #lock-hint { display: none !important; }
+    .top-actions .btn { padding: 4px 6px; font-size: 9.5px; }
+    #chat-box { left: 6px; top: 104px; bottom: auto; width: min(195px, 52vw); opacity: 0.82; }
+    #chat-log { max-height: 58px; font-size: 9px; padding: 3px 5px; }
+    #chat-input { font-size: 10px; padding: 3px 4px; }
+    #btn-chat-send { padding: 3px 5px; font-size: 9px; }
+    #joy-base { left: 10px; bottom: 56px; width: 98px; height: 98px; }
+    #joy-knob { width: 40px; height: 40px; }
+    .touch-btns { right: 8px; bottom: 54px; width: 148px; height: 128px; }
+    .touch-btns .t-act { width: 72px; height: 72px; bottom: 40px; font-size: 12px; }
+    .touch-btns .t-use { right: 80px; bottom: 54px; width: 48px; height: 48px; font-size: 14px; }
+    .touch-btns .t-jump { width: 62px; height: 32px; font-size: 9.5px; }
+    .touch-btns .t-rot { right: 76px; width: 52px; height: 32px; font-size: 9.5px; }
+    #hotbar { bottom: 6px; gap: 3px; }
+    .slot { width: 38px; min-width: 36px; height: 40px; }
+    .slot .ico { font-size: 14px; }
+    .slot .lbl { display: none; }
   }
 
   #sleep-overlay {
@@ -350,6 +393,24 @@
     display: flex; align-items: flex-end; justify-content: center; padding-bottom: 112px;
   }
   #sleep-overlay.active { opacity: 1; }
+  #lowhp-vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 28; opacity: 0;
+    background: radial-gradient(circle at center, rgba(180,0,0,0) 42%, rgba(165,12,12,0.88) 100%);
+    transition: opacity 0.12s linear;
+  }
+  #downed-banner {
+    position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(85, 8, 8, 0.56); z-index: 42; pointer-events: auto; gap: 14px; text-align: center;
+  }
+  #downed-banner.show { display: flex; }
+  #downed-banner h2 { margin: 0; font-size: 22px; color: #ffdddd; text-shadow: 2px 2px 0 #260000; }
+  #downed-banner p { margin: 0; font-size: 13px; color: #ffcccc; }
+  #bow-charge-wrap {
+    position: fixed; left: 50%; top: calc(50% + 26px); transform: translateX(-50%);
+    width: 84px; height: 7px; background: rgba(0,0,0,0.62); border: 1px solid #fff6; display: none; z-index: 25; pointer-events: none;
+  }
+  #bow-charge-wrap.show { display: block; }
+  #bow-charge-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #ffe066, #ff6b35); }
   #sleep-label {
     background: rgba(12, 18, 30, 0.9); border: 2px solid #7ea6e0; outline: 2px solid #000;
     color: #dbeafe; padding: 7px 14px; font-size: 12px; font-weight: 700; letter-spacing: 0.5px;
@@ -360,9 +421,29 @@
     background: rgba(0,0,0,0.75); border: 1px solid #1b1f24; pointer-events: none;
   }
   .dur-fill { height: 100%; background: #58e36d; }
+  #t-game-sub, #t-hint, #lock-hint, #objective-pill:empty { display: none !important; }
+
+  /* Font retro: cân cỡ chữ VT323 cho dễ đọc */
+  body, button, input, select { font-family: 'VT323', 'Courier New', monospace; font-size-adjust: 0.52; -webkit-font-smoothing: none; }
+
+  /* Điều khiển cảm ứng: cần gạt trái, cụm nút vòng cung bên phải */
+  #touch-ui { --tb: calc(74px + env(safe-area-inset-bottom, 0px)); }
+  #touch-ui #joy-base { left: calc(14px + env(safe-area-inset-left, 0px)); bottom: var(--tb); width: 124px; height: 124px; }
+  #touch-ui #joy-knob { width: 54px; height: 54px; }
+  #touch-ui .touch-btns { right: calc(10px + env(safe-area-inset-right, 0px)); bottom: var(--tb); width: 170px; height: 166px; }
+  #touch-ui .touch-btns button { position: absolute; border-radius: 50%; padding: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  #touch-ui .touch-btns button:active { transform: scale(0.92); filter: brightness(1.25); }
+  #touch-ui .t-act { right: 0; bottom: 0; width: 92px; height: 92px; font-size: 20px; }
+  #touch-ui .t-jump { right: 100px; bottom: 0; width: 64px; height: 64px; font-size: 15px; }
+  #touch-ui .t-use { right: 76px; bottom: 84px; width: 64px; height: 64px; font-size: 22px; }
+  #touch-ui .t-rot { right: 4px; bottom: 110px; width: 52px; height: 52px; font-size: 13px; }
+  @media (orientation: landscape) and (max-height: 540px) {
+    #touch-ui { --tb: calc(14px + env(safe-area-inset-bottom, 0px)); }
+  }
 </style>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
 </head>
 <body>
 <div id="game-wrap">
@@ -372,6 +453,13 @@
   <div id="damage-flash"></div>
   <div id="muzzle-flash"></div>
   <div id="sleep-overlay"><div id="sleep-label">💤 ĐANG NGỦ... (3×) • [E] Thức dậy</div></div>
+  <div id="lowhp-vignette"></div>
+  <div id="bow-charge-wrap"><div id="bow-charge-fill"></div></div>
+  <div id="downed-banner">
+    <h2>🩸 BẠN ĐANG GỤC!</h2>
+    <p>Đồng đội có thể bưng bạn đi [E] hoặc cứu bằng 🩹 Băng gạc [E].</p>
+    <button class="btn btn-secondary btn-sm" id="btn-give-up">Đầu hàng / Chơi lại</button>
+  </div>
 
   <!-- Title Screen (Retro Pixel Menu) -->
   <div id="title-screen" class="overlay-screen">
@@ -536,12 +624,10 @@
         <div class="top-actions">
           <button id="btn-inv" class="btn btn-sm">🎒 KHO (I)</button>
           <button id="btn-craft" class="btn btn-sm">🔨 CHẾ TẠO (C)</button>
-          <button id="btn-retro" class="btn btn-secondary btn-sm">PIX: BẬT</button>
-          <button id="btn-mute" class="btn btn-secondary btn-sm">🔊</button>
-          <button id="btn-touch" class="btn btn-secondary btn-sm">📱</button>
+          <button id="btn-fullscreen" class="btn btn-secondary btn-sm" title="Toàn màn hình">⛶</button>
         </div>
         <div class="hud-box" id="pirate-pill"></div>
-        <div class="hud-box" id="objective-pill">Endless: Sống sót, tìm Súng săn 20ga trong thùng &amp; khám phá 4 đảo!</div>
+        <div class="hud-box" id="objective-pill"></div>
       </div>
     </div>
 
@@ -570,11 +656,8 @@
 
   <!-- Touch Controls -->
   <div id="touch-ui">
-    <div class="dpad">
-      <button class="up" data-move="f">▲</button>
-      <button class="down" data-move="b">▼</button>
-      <button class="left" data-move="l">◀</button>
-      <button class="right" data-move="r">▶</button>
+    <div id="joy-base">
+      <div id="joy-knob"></div>
     </div>
     <div class="touch-btns">
       <button class="t-act" id="t-action">ĐẬP</button>
@@ -590,12 +673,11 @@
       <div class="craft-head">
         <div>
           <strong style="font-size:15px; color:#ffe39a;">🎒 KHO ĐỒ 4×3 (DIỆN TÍCH)</strong>
-          <div style="font-size:11px; color:var(--muted); margin-top:2px;">Rìu/Cuốc/Giáo: 1×2 dọc • Súng 20ga: 2×1 ngang • Vật phẩm khác: 1×1 (stack 8)</div>
         </div>
         <button id="btn-close-inv" class="btn btn-secondary btn-sm">ĐÓNG (ESC)</button>
       </div>
       <div id="inv-grid" class="inv-grid-wrap"></div>
-      <div id="inv-info" style="text-align:center; font-size:11.5px; color:var(--muted); margin-top:10px;">Chọn vật phẩm để Dùng / Vứt hoặc bấm vào ô trống để di chuyển.</div>
+      <div id="inv-info" style="text-align:center; font-size:11.5px; color:var(--muted); margin-top:10px;"></div>
       <div id="inv-actions" class="inv-actions"></div>
     </div>
   </div>
@@ -606,7 +688,6 @@
       <div class="craft-head">
         <div>
           <strong style="font-size:15px; color:#ffe39a;" id="chest-heading">📦 RƯƠNG GỖ 4×4 ↔ TÚI ĐỒ 4×3</strong>
-          <div style="font-size:10.5px; color:var(--muted); margin-top:2px;">Bấm vào vật phẩm để chuyển nhanh giữa túi và rương</div>
         </div>
         <button id="btn-close-chest" class="btn btn-secondary btn-sm">ĐÓNG (ESC)</button>
       </div>
@@ -629,7 +710,6 @@
       <div class="craft-head">
         <div>
           <strong style="font-size:16px; color:#ffe39a;">🔨 BÀN CHẾ TẠO &amp; XÂY DỰNG</strong>
-          <div style="font-size:11px; color:var(--muted); margin-top:2px;">Lửa trại cần tiếp Gỗ thường xuyên • Bè gỗ để chèo sang 3 đảo lân cận</div>
         </div>
         <button id="btn-close-craft" class="btn btn-secondary btn-sm">ĐÓNG (ESC)</button>
       </div>
@@ -644,7 +724,6 @@
       <div class="craft-head">
         <div>
           <strong style="font-size:15px; color:#ffe39a;">🛶 CHÈO BÈ QUA CÁC ĐẢO</strong>
-          <div style="font-size:11px; color:var(--muted); margin-top:2px;">Chọn hòn đảo bạn muốn cập bến khám phá</div>
         </div>
         <button id="btn-close-sail" class="btn btn-secondary btn-sm">ĐÓNG</button>
       </div>
@@ -793,24 +872,24 @@
     leaf: { name: 'Lá', icon: '🌿' },
     flint: { name: 'Đá lửa', icon: '✨' },
     ammo20: { name: 'Đạn 20ga', icon: '🟠' },
+    arrow: { name: 'Mũi tên', icon: '➹' },
     coconut: { name: 'Dừa', icon: '🥥' },
     berry: { name: 'Quả mọng', icon: '🍓' },
-    rawMeat: { name: 'Thịt sống', icon: '🥩' },
-    cookedMeat: { name: 'Thịt nướng', icon: '🍗' }
+    bandage: { name: 'Băng gạc', icon: '🩹' }
   };
 
   const RECIPES = [
     { id: 'axe', name: 'Rìu đá', icon: '🪓', desc: 'Chặt cây nhanh gấp đôi, sát thương tốt.', cost: { wood: 2, stone: 2 }, type: 'tool' },
     { id: 'pickaxe', name: 'Cuốc đá', icon: '⛏️', desc: 'Đào đá nhanh gấp đôi và dễ ra đá lửa.', cost: { wood: 2, stone: 3 }, type: 'tool' },
     { id: 'spear', name: 'Giáo gỗ', icon: '🔱', desc: 'Đâm cận chiến tầm xa, hạ rắn & cua gọn.', cost: { wood: 3, flint: 1 }, type: 'tool' },
-    { id: 'ammo20', name: 'Đạn 20-Gauge (x2)', icon: '🟠', desc: 'Chế thêm đạn cho Súng săn 20-Gauge.', cost: { flint: 1, stone: 1 }, type: 'item', res: 'ammo20', qty: 2 },
-    { id: 'cookedMeat', name: 'Thịt nướng', icon: '🍗', desc: 'Cần đứng gần Lửa trại đang cháy. +45 Đói, +18 Máu.', cost: { rawMeat: 1 }, needsFire: true, type: 'item', res: 'cookedMeat', qty: 1 },
+    { id: 'bow', name: 'Cung gỗ', icon: '🏹', desc: 'Vũ khí bắn xa êm ái, dùng Mũi tên.', cost: { wood: 4, leaf: 2 }, type: 'tool' },
+    { id: 'arrow', name: 'Mũi tên (x4)', icon: '➹', desc: 'Đạn cho Cung gỗ.', cost: { wood: 1, flint: 1 }, type: 'item', res: 'arrow', qty: 4 },
     { id: 'campfire', name: 'Lửa trại', icon: '🔥', desc: 'Sưởi ấm & xua bóng đêm. Phải tiếp Gỗ (E) để cháy tiếp!', cost: { wood: 4, stone: 3 }, type: 'build' },
     { id: 'shelter', name: 'Túp lều lá', icon: '⛺', desc: 'Nơi trú ẩn chi tiết. Nhấn E ngủ qua đêm hồi máu.', cost: { wood: 6, leaf: 6 }, type: 'build' },
     { id: 'fence', name: 'Rào gỗ', icon: '🚧', desc: 'Tường phòng thủ xoay 360°.', cost: { wood: 3 }, type: 'build' },
     { id: 'collector', name: 'Hứng nước mưa', icon: '🪣', desc: 'Tích nước ngọt tự động. Nhấn E để uống.', cost: { wood: 3, leaf: 4 }, type: 'build' },
     { id: 'chest', name: 'Rương gỗ (4×4)', icon: '📦', desc: 'Rương chứa đồ 4×4 (16 ô). Nhấn E để cất/lấy đồ.', cost: { wood: 6, stone: 2 }, type: 'build' },
-    { id: 'raft', name: 'Bè khám phá', icon: '🛶', desc: 'Đặt ngoài mép nước & nhấn E để chèo sang 3 đảo khác!', cost: { wood: 8, leaf: 4, stone: 2 }, type: 'build' }
+    { id: 'raft', name: 'Bè lái được', icon: '🛶', desc: 'Đặt mép nước & nhấn E để lên lái ra biển khám phá 5 đảo!', cost: { wood: 8, leaf: 4, stone: 2 }, type: 'build' }
   ];
 
   // --- Islands Definition (1 Main + 3 Surrounding Distinct Islands) ---
@@ -818,7 +897,8 @@
     { id: 'main', name: 'Đảo Chính', sub: 'Cua khổng lồ & Rắn lục', x: 0, z: 0, r: 122, color: '#64c257', dockX: 6, dockZ: 102 },
     { id: 'volcano', name: 'Đảo Núi Lửa', sub: 'Quái Đá Dung Nham • Giàu Đá lửa', x: 430, z: -165, r: 78, color: '#e66c3c', dockX: 360, dockZ: -145 },
     { id: 'swamp', name: 'Đảo Đầm Lầy', sub: 'Quái Đầm Lầy & Rắn • Giàu Quả mọng', x: -425, z: -95, r: 80, color: '#5b8a42', dockX: -355, dockZ: -80 },
-    { id: 'frost', name: 'Đảo Băng Cổ', sub: 'Quái Băng • Nhiều thùng súng/đạn', x: -65, z: -455, r: 76, color: '#a5d8f0', dockX: -62, dockZ: -386 }
+    { id: 'frost', name: 'Đảo Băng Cổ', sub: 'Quái Băng • Nhiều thùng súng/đạn', x: -65, z: -455, r: 76, color: '#a5d8f0', dockX: -62, dockZ: -386 },
+    { id: 'pirate', name: 'Đảo Cướp Biển', sub: 'Làng hải tặc • Nhà cửa & Bến cảng', x: 340, z: 360, r: 86, color: '#b59a5b', dockX: 280, dockZ: 310 }
   ];
 
   const WATER_LEVEL = 0;
@@ -914,8 +994,8 @@
     timeOfDay: 0.28,
     hp: 100, hunger: 100, thirst: 100, warmth: 100,
     stats: { gathered: 0, crafted: 0, built: 0, slain: 0, daysSurvived: 1, shotsFired: 0 },
-    inv: { wood: 3, stone: 1, leaf: 1, flint: 0, ammo20: 0, coconut: 2, berry: 1, rawMeat: 0, cookedMeat: 0 },
-    tools: { axe: false, pickaxe: false, spear: false, shotgun: false },
+    inv: { wood: 3, stone: 1, leaf: 1, flint: 0, ammo20: 0, arrow: 0, coconut: 2, berry: 1, bandage: 0 },
+    tools: { axe: false, pickaxe: false, spear: false, shotgun: false, bow: false },
     builds: { campfire: 0, shelter: 0, fence: 0, collector: 0, raft: 0 },
     selectedSlot: 0,
     buildRotation: 0,
@@ -931,7 +1011,13 @@
     sleepShelter: null,
     sleepPrePos: null,
     sleepCrossedDawn: false,
-    toolDur: { axe: 60, pickaxe: 65, spear: 50, shotgun: 45 },
+    toolDur: { axe: 60, pickaxe: 65, spear: 50, shotgun: 45, bow: 55 },
+    ridingRaft: null,
+    carryingCarcass: null,
+    downed: false,
+    carryingTeammate: null,
+    poisonTimer: 0,
+    slowTimer: 0,
     playerName: 'Robinson',
     shirtColor: '#3b7dd8',
     pantsColor: '#2c3e50'
@@ -944,7 +1030,10 @@
     axe:        { name: 'Rìu đá',        icon: '🪓', w: 1, h: 2, maxStack: 1, cat: 'tool' },
     pickaxe:    { name: 'Cuốc đá',       icon: '⛏️', w: 1, h: 2, maxStack: 1, cat: 'tool' },
     spear:      { name: 'Giáo gỗ',       icon: '🔱', w: 1, h: 2, maxStack: 1, cat: 'tool' },
-    shotgun:    { name: 'Súng săn 20g',  icon: '🔫', w: 2, h: 1, maxStack: 1, cat: 'tool' },
+    shotgun:    { name: 'Súng lục ổ xoay', icon: '🔫', w: 1, h: 1, maxStack: 1, cat: 'tool' },
+    bow:        { name: 'Cung gỗ',       icon: '🏹', w: 1, h: 2, maxStack: 1, cat: 'tool' },
+    arrow:      { name: 'Mũi tên',       icon: '➹', w: 1, h: 1, maxStack: 8, cat: 'res' },
+    bandage:    { name: 'Băng gạc',      icon: '🩹', w: 1, h: 1, maxStack: 4, cat: 'res' },
     wood:       { name: 'Gỗ',            icon: '🪵', w: 1, h: 1, maxStack: 8, cat: 'res' },
     stone:      { name: 'Đá',            icon: '🪨', w: 1, h: 1, maxStack: 8, cat: 'res' },
     leaf:       { name: 'Lá',            icon: '🌿', w: 1, h: 1, maxStack: 8, cat: 'res' },
@@ -952,8 +1041,7 @@
     ammo20:     { name: 'Đạn 20ga',      icon: '🟠', w: 1, h: 1, maxStack: 8, cat: 'res' },
     coconut:    { name: 'Dừa tươi',      icon: '🥥', w: 1, h: 1, maxStack: 8, cat: 'food' },
     berry:      { name: 'Quả mọng',      icon: '🍓', w: 1, h: 1, maxStack: 8, cat: 'food' },
-    rawMeat:    { name: 'Thịt sống',     icon: '🥩', w: 1, h: 1, maxStack: 8, cat: 'res' },
-    cookedMeat: { name: 'Thịt nướng',    icon: '🍗', w: 1, h: 1, maxStack: 8, cat: 'food' },
+    // Meat items removed; animals drop physical carcasses to roast at campfire
     campfire:   { name: 'Lửa trại',      icon: '🔥', w: 1, h: 1, maxStack: 8, cat: 'build' },
     shelter:    { name: 'Túp lều lá',    icon: '⛺', w: 1, h: 1, maxStack: 8, cat: 'build' },
     fence:      { name: 'Rào gỗ',        icon: '🚧', w: 1, h: 1, maxStack: 8, cat: 'build' },
@@ -970,13 +1058,23 @@
   let pirateRaft = null;
   let pirateBandTimer = 0;
   let pirateBandActive = false;
+  let carcasses = [];
+  let piratePierInfo = null;
+  let axeBloodHits = 0;
+  let axeBloodTimer = 0;
+  let axeBloodOpacity = 0;
+  let axeBloodMeshes = [];
+  let bowCharging = false;
+  let bowCharge = 0;
+  let bowArrowMesh = null;
+  let bowStrMesh = null;
 
   const HOTBAR = [
-    { kind: 'hand', icon: '✊', label: 'Tay' },
     { kind: 'tool', id: 'axe', icon: '🪓', label: 'Rìu' },
     { kind: 'tool', id: 'pickaxe', icon: '⛏️', label: 'Cuốc' },
     { kind: 'tool', id: 'spear', icon: '🔱', label: 'Giáo' },
-    { kind: 'tool', id: 'shotgun', icon: '🔫', label: 'Súng 20g' },
+    { kind: 'tool', id: 'shotgun', icon: '🔫', label: 'Lục xoay' },
+    { kind: 'tool', id: 'bow', icon: '🏹', label: 'Cung' },
     { kind: 'food', icon: '🥥', label: 'Ăn/Uống' },
     { kind: 'build', id: null, icon: '🏗️', label: 'Xây dựng' }
   ];
@@ -1151,7 +1249,7 @@
     if (!sel) {
       let used = 0;
       gridItems.forEach(it => { used += ITEM_META[it.id].w * ITEM_META[it.id].h; });
-      infoEl.textContent = `Đã dùng ${used}/${GRID_W * GRID_H} ô • Chọn vật phẩm để Dùng / Trang bị / Vứt hoặc bấm ô trống để dời.`;
+      infoEl.textContent = `Đã dùng ${used}/${GRID_W * GRID_H} ô`;
       return;
     }
     const m = ITEM_META[sel.id];
@@ -1329,8 +1427,7 @@
   function consumeSpecificFood(id) {
     if (state.inv[id] <= 0) return;
     gridRemoveItem(id, 1);
-    if (id === 'cookedMeat') { state.hunger = clamp(state.hunger + 45, 0, 100); state.hp = clamp(state.hp + 18, 0, 100); AudioFX.eat(); toast('Ăn 🍗 Thịt nướng (+45 Đói, +18 Máu)'); }
-    else if (id === 'coconut') { state.hunger = clamp(state.hunger + 16, 0, 100); state.thirst = clamp(state.thirst + 34, 0, 100); AudioFX.drink(); toast('Uống 🥥 Dừa tươi (+34 Khát, +16 Đói)'); }
+    if (id === 'coconut') { state.hunger = clamp(state.hunger + 16, 0, 100); state.thirst = clamp(state.thirst + 34, 0, 100); AudioFX.drink(); toast('Uống 🥥 Dừa tươi (+34 Khát, +16 Đói)'); }
     else if (id === 'berry') { state.hunger = clamp(state.hunger + 14, 0, 100); state.thirst = clamp(state.thirst + 10, 0, 100); AudioFX.eat(); toast('Ăn 🍓 Quả mọng (+14 Đói, +10 Khát)'); }
     updateHotbar(); updateHUD();
   }
@@ -1427,6 +1524,25 @@
       }
     }
 
+    // 5. Pirate Island Village (340, 360)
+    if (ISLANDS[4]) {
+      const isl = ISLANDS[4];
+      const dx = x - isl.x, dz = z - isl.z;
+      const r = Math.hypot(dx, dz);
+      const a = Math.atan2(dz, dx);
+      const nr = r / (isl.r + Math.sin(a * 3 + 0.8) * 10 + Math.cos(a * 5 - 0.6) * 5);
+      if (nr < 1.35) {
+        let ph = (1 - nr * nr) * 7.8 + Math.sin(dx * 0.08) * Math.cos(dz * 0.08) * 1.4;
+        // Flat village plateau at center so houses & dock sit solidly
+        if (r < 38) ph = lerp(ph, 4.2, (1 - r / 38) * 0.72);
+        // Rocky lookout ridge on far side opposite dock
+        const ridge = Math.hypot(dx - 34, dz - 36);
+        ph += Math.max(0, 1 - ridge / 34) * 5.8;
+        if (nr > 1.05) ph -= (nr - 1.05) * 11;
+        h = Math.max(h, ph);
+      }
+    }
+
     return clamp(h, -7.5, 25.0);
   }
 
@@ -1503,6 +1619,7 @@
 
   function buildViewModelMesh(kind, id) {
     while (viewModel.children.length) viewModel.remove(viewModel.children[0]);
+    axeBloodMeshes = []; bowArrowMesh = null; bowStrMesh = null;
     const matWood = new THREE.MeshStandardMaterial({ map: textures.bark, color: 0x8f6236, roughness: 0.9, flatShading: true });
     const matDarkWood = new THREE.MeshStandardMaterial({ color: 0x4f3218, roughness: 0.95, flatShading: true });
     const matStone = new THREE.MeshStandardMaterial({ color: 0x9aa2a9, roughness: 0.78, flatShading: true });
@@ -1544,7 +1661,13 @@
       const lash1 = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.009, 5, 8), matRope);
       lash1.position.set(0, 0.36, -0.03); lash1.rotation.set(0.6, 0.5, 0.6);
       const lash2 = lash1.clone(); lash2.rotation.set(-0.6, -0.5, -0.6);
-      viewModel.add(shaft, pommel, collar, blade, edge, poll, lash1, lash2);
+      const bloodMat = new THREE.MeshBasicMaterial({ color: 0x9c0e0e, transparent: true, opacity: axeBloodOpacity, depthWrite: false });
+      const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.115, 0.088), bloodMat);
+      b1.position.set(0, 0.355, -0.155);
+      const b2 = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.072, 4), bloodMat);
+      b2.rotation.x = -Math.PI / 2; b2.scale.set(0.32, 1.0, 1.0); b2.position.set(0, 0.36, -0.196);
+      axeBloodMeshes = [b1, b2];
+      viewModel.add(shaft, pommel, collar, blade, edge, poll, lash1, lash2, b1, b2);
       viewModel.position.set(0.34, -0.34, -0.46);
       viewModel.rotation.set(-0.18, 0.12, 0.06);
     } else if (kind === 'tool' && id === 'pickaxe') {
@@ -1615,108 +1738,104 @@
       viewModel.add(g);
       viewModel.position.set(0.32, -0.26, -0.24);
       viewModel.rotation.set(0.04, 0.14, 0);
+    } else if (kind === 'tool' && id === 'bow') {
+      const g = new THREE.Group();
+      const limbMat = getSharedMat('bowWood', () => new THREE.MeshStandardMaterial({ color: 0x6e431f, roughness: 0.78, flatShading: true }));
+      const gripMat = getSharedMat('bowGrip', () => new THREE.MeshStandardMaterial({ color: 0x3b2614, roughness: 0.9, flatShading: true }));
+      const strMat = getSharedMat('bowStr', () => new THREE.MeshStandardMaterial({ color: 0xeee6d0, flatShading: true }));
+      const tipMat = getSharedMat('bowTip', () => new THREE.MeshStandardMaterial({ color: 0xc9b58c, flatShading: true }));
+      const riser = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.22, 0.056), gripMat);
+      riser.position.set(0, 0, -0.02);
+      const upper = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.34, 0.040), limbMat);
+      upper.position.set(0, 0.25, 0.035); upper.rotation.x = 0.34;
+      const upperTip = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.14, 0.028), tipMat);
+      upperTip.position.set(0, 0.44, 0.085); upperTip.rotation.x = -0.28;
+      const lower = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.34, 0.040), limbMat);
+      lower.position.set(0, -0.25, 0.035); lower.rotation.x = -0.34;
+      const lowerTip = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.14, 0.028), tipMat);
+      lowerTip.position.set(0, -0.44, 0.085); lowerTip.rotation.x = 0.28;
+      const str = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.92, 5), strMat);
+      str.position.set(0, 0, 0.125);
+      bowStrMesh = str;
+      const arrowGrp = new THREE.Group();
+      const shaftA = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.64, 5), new THREE.MeshStandardMaterial({ color: 0xc29e68, flatShading: true }));
+      shaftA.rotation.x = Math.PI / 2;
+      const headA = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.075, 4), matSteel);
+      headA.rotation.x = -Math.PI / 2; headA.position.z = -0.34;
+      const fletch1 = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.006, 0.095), matFeather);
+      fletch1.position.set(0, 0, 0.27);
+      const fletch2 = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.055, 0.095), matFeather);
+      fletch2.position.set(0, 0, 0.27);
+      arrowGrp.add(shaftA, headA, fletch1, fletch2);
+      arrowGrp.position.set(0.032, 0.018, -0.18);
+      bowArrowMesh = arrowGrp;
+      g.add(riser, upper, upperTip, lower, lowerTip, str, arrowGrp);
+      viewModel.add(g);
+      viewModel.position.set(0.28, -0.22, -0.52);
+      viewModel.rotation.set(0.02, 0.04, -0.06);
     } else if (kind === 'tool' && id === 'shotgun') {
-      // Detailed Side-by-Side Break-Action 20-Gauge Hunting Shotgun pointing along -Z
-      const matWalnut = new THREE.MeshStandardMaterial({ color: 0x5d371c, roughness: 0.72, flatShading: true });
-      const matShell = new THREE.MeshStandardMaterial({ color: 0xd98a1e, roughness: 0.45, flatShading: true });
+      // Detailed 6-shot Revolver pointing along -Z
+      const matWalnut = new THREE.MeshStandardMaterial({ color: 0x5c3419, roughness: 0.72, flatShading: true });
       const matBore = new THREE.MeshBasicMaterial({ color: 0x0b0b0e });
-
-      // Sculpted walnut buttstock + cheek comb + recoil pad
-      const stockMain = new THREE.Mesh(new THREE.BoxGeometry(0.066, 0.105, 0.34), matWalnut);
-      stockMain.position.set(0, -0.078, 0.22);
-      stockMain.rotation.x = -0.19;
-      const comb = new THREE.Mesh(new THREE.BoxGeometry(0.054, 0.036, 0.24), matWood);
-      comb.position.set(0, -0.036, 0.24);
-      comb.rotation.x = -0.15;
-      const buttPad = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.118, 0.028), matLeather);
-      buttPad.position.set(0, -0.108, 0.39);
-      const wrist = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.068, 0.14), matWalnut);
-      wrist.position.set(0, -0.044, 0.05);
-      wrist.rotation.x = -0.26;
-      const gripCap = new THREE.Mesh(new THREE.BoxGeometry(0.058, 0.018, 0.04), matBrass);
-      gripCap.position.set(0, -0.088, 0.09);
-
-      // Side saddle with 2 bright 20-Gauge shells on the left side of the stock!
-      const saddlePlate = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.055, 0.095), matSteel);
-      saddlePlate.position.set(-0.036, -0.062, 0.21);
-      [-0.02, 0.02].forEach(sz => {
-        const hull = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.068, 7), matShell);
-        hull.position.set(-0.044, -0.062, 0.21 + sz);
-        const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.02, 7), matBrass);
-        rim.position.set(-0.044, -0.088, 0.21 + sz);
-        viewModel.add(hull, rim);
-      });
-
-      // Ornate Steel & Brass Break-Action Receiver + Opening Lever + Twin Hammers
-      const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.078, 0.175), matSteel);
-      receiver.position.set(0, -0.012, -0.048);
-      [-0.04, 0.04].forEach(sx => {
-        const plate = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.052, 0.115), matBrass);
-        plate.position.set(sx, -0.012, -0.045);
-        viewModel.add(plate);
-      });
-      const topLever = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.014, 0.075), matSteel);
-      topLever.position.set(0.004, 0.034, 0.012);
-      topLever.rotation.y = -0.18;
-      // Twin exposed coach hammers
-      [-0.026, 0.026].forEach(hx => {
-        const hammer = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.034, 0.022), matSteel);
-        hammer.position.set(hx, 0.028, -0.018);
-        hammer.rotation.x = 0.55;
-        viewModel.add(hammer);
-      });
-      const hingePin = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.088, 8), matBrass);
-      hingePin.rotation.z = Math.PI / 2;
-      hingePin.position.set(0, -0.028, -0.128);
-      // Trigger & guard
+      const grip = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.145, 0.082), matWalnut);
+      grip.position.set(0, -0.095, 0.115);
+      grip.rotation.x = 0.28;
+      const buttCap = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.018, 0.086), matBrass);
+      buttCap.position.set(0, -0.165, 0.135);
+      buttCap.rotation.x = 0.28;
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.072, 0.175), matSteel);
+      frame.position.set(0, 0.004, 0.015);
+      const topStrap = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.018, 0.135), matSteel);
+      topStrap.position.set(0, 0.048, -0.005);
+      const rearSight = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.016, 0.018), matSteel);
+      rearSight.position.set(0, 0.061, 0.06);
+      const hammer = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.042, 0.026), matSteel);
+      hammer.position.set(0, 0.044, 0.086);
+      hammer.rotation.x = 0.45;
       const triggerGuard = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.006, 5, 10), matBrass);
       triggerGuard.rotation.y = Math.PI / 2;
-      triggerGuard.position.set(0, -0.068, -0.008);
-      const trigger = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.028, 0.01), matSteel);
-      trigger.position.set(0, -0.058, -0.004);
-      trigger.rotation.x = -0.3;
-
-      // Side-by-side double 20-gauge steel barrels with dark hollow bores
-      [-0.021, 0.021].forEach(bx => {
-        const brl = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.022, 0.72, 8), matSteel);
-        brl.rotation.x = Math.PI / 2;
-        brl.position.set(bx, 0.016, -0.475);
-        const bore = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.01, 8), matBore);
-        bore.rotation.x = Math.PI / 2;
-        bore.position.set(bx, 0.016, -0.834);
-        viewModel.add(brl, bore);
-      });
-      // Center raised ventilated rib + clamp band + mid/front brass bead sights
-      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.014, 0.71), matSteel);
-      rib.position.set(0, 0.036, -0.475);
-      const clampBand = new THREE.Mesh(new THREE.BoxGeometry(0.086, 0.044, 0.032), matBrass);
-      clampBand.position.set(0, 0.014, -0.58);
-      const midBead = new THREE.Mesh(new THREE.SphereGeometry(0.006, 5, 4), matSteel);
-      midBead.position.set(0, 0.046, -0.48);
-      const frontSight = new THREE.Mesh(new THREE.SphereGeometry(0.011, 6, 5), matBrass);
-      frontSight.position.set(0, 0.048, -0.815);
-
-      // Sculpted walnut forend grip with brass end cap
-      const forend = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.048, 0.27), matWalnut);
-      forend.position.set(0, -0.014, -0.29);
-      const forendCap = new THREE.Mesh(new THREE.BoxGeometry(0.074, 0.05, 0.022), matBrass);
-      forendCap.position.set(0, -0.014, -0.428);
-
-      viewModel.add(
-        stockMain, comb, buttPad, wrist, gripCap, saddlePlate,
-        receiver, topLever, hingePin, triggerGuard, trigger,
-        rib, clampBand, midBead, frontSight, forend, forendCap
-      );
-      viewModel.position.set(0.28, -0.23, -0.34);
-      viewModel.rotation.set(0.01, 0.05, 0);
+      triggerGuard.position.set(0, -0.048, 0.02);
+      const trigger = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.026, 0.01), matSteel);
+      trigger.position.set(0, -0.042, 0.025);
+      trigger.rotation.x = -0.25;
+      const cylGroup = new THREE.Group();
+      cylGroup.position.set(0, 0.008, -0.012);
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.095, 10), matSteel);
+      cyl.rotation.x = Math.PI / 2;
+      cylGroup.add(cyl);
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2;
+        const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.014, 6), matBrass);
+        rim.rotation.x = Math.PI / 2;
+        rim.position.set(Math.cos(ang) * 0.022, Math.sin(ang) * 0.022, 0.048);
+        cylGroup.add(rim);
+      }
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.34, 8), matSteel);
+      barrel.rotation.x = Math.PI / 2;
+      barrel.position.set(0, 0.022, -0.245);
+      const underLug = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.25, 6), matSteel);
+      underLug.rotation.x = Math.PI / 2;
+      underLug.position.set(0, -0.006, -0.195);
+      const topRib = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.014, 0.33), matSteel);
+      topRib.position.set(0, 0.042, -0.24);
+      const frontSight = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.028, 0.026), matBrass);
+      frontSight.position.set(0, 0.056, -0.388);
+      const bore = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.01, 8), matBore);
+      bore.rotation.x = Math.PI / 2;
+      bore.position.set(0, 0.022, -0.415);
+      viewModel.add(grip, buttCap, frame, topStrap, rearSight, hammer, triggerGuard, trigger, cylGroup, barrel, underLug, topRib, frontSight, bore);
+      viewModel.position.set(0.27, -0.22, -0.38);
+      viewModel.rotation.set(0.02, 0.06, 0);
+    } else if (kind === 'carcass') {
+      const cMesh = createCarcassMesh(id, false);
+      cMesh.scale.set(0.65, 0.65, 0.65);
+      cMesh.position.set(0, -0.06, -0.06);
+      cMesh.rotation.y = Math.PI * 0.5;
+      viewModel.add(cMesh);
+      viewModel.position.set(0.0, -0.30, -0.58);
+      viewModel.rotation.set(0.08, 0, 0);
     } else if (kind === 'food') {
-      if (state.inv.cookedMeat > 0) {
-        const bone = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.28, 6), matBone);
-        bone.rotation.z = 0.6;
-        const meat = new THREE.Mesh(new THREE.DodecahedronGeometry(0.09, 0), new THREE.MeshStandardMaterial({ color: 0xb05324, roughness: 0.7, flatShading: true }));
-        meat.scale.set(1.2, 0.9, 0.9);
-        meat.position.set(0.05, 0.06, 0);
-        viewModel.add(bone, meat);
+      if (false) {
       } else {
         const coco = new THREE.Mesh(new THREE.IcosahedronGeometry(0.11, 0), new THREE.MeshStandardMaterial({ color: 0x6f4520, flatShading: true }));
         const top = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.055, 0.04, 6), new THREE.MeshStandardMaterial({ color: 0x8a5d32, flatShading: true }));
@@ -1809,6 +1928,11 @@
         if (h < 1.5) c.setRGB(0.76 + jit, 0.84 + jit, 0.90);
         else if (h < 6.0) c.setRGB(0.62 + jit, 0.78 + jit, 0.88);
         else c.setRGB(0.88 + jit, 0.94 + jit, 0.98);
+      } else if (island.id === 'pirate') {
+        if (h < 1.35) c.setRGB(0.86 + jit, 0.74 + jit, 0.46);
+        else if (h < 3.4) c.setRGB(0.62 + jit, 0.56 + jit, 0.34);
+        else if (h < 6.8) c.setRGB(0.38 + jit, 0.54 + jit, 0.25);
+        else c.setRGB(0.48 + jit, 0.44 + jit, 0.38);
       } else {
         if (h < 1.25) c.setRGB(0.86 + jit, 0.75 + jit, 0.50);
         else if (h < 2.2) c.setRGB(0.70 + jit, 0.72 + jit, 0.38);
@@ -1954,6 +2078,27 @@
     return obj;
   }
 
+  // --- Chi tiết khối vuông (voxel) ---
+  const _vGeo = new Map();
+  // parts: [màu, rộng, cao, sâu, x, y, z, tựSáng]; gộp theo vật liệu để giảm draw call
+  function addVox(parent, parts) {
+    const d = new THREE.Group();
+    parts.forEach(([col, w, h, dp, x, y, z, glow, rz]) => {
+      const gk = w + '_' + h + '_' + dp;
+      if (!_vGeo.has(gk)) _vGeo.set(gk, new THREE.BoxGeometry(w, h, dp));
+      const mat = getSharedMat('vox_' + col + (glow ? 'g' : ''), () => glow
+        ? new THREE.MeshBasicMaterial({ color: col })
+        : new THREE.MeshStandardMaterial({ color: col, flatShading: true, roughness: 0.88 }));
+      const m = new THREE.Mesh(_vGeo.get(gk), mat);
+      m.position.set(x, y, z);
+      m.rotation.z = rz || 0;
+      d.add(m);
+    });
+    mergeStaticGroup(d);
+    parent.add(d);
+  }
+  const both = (x, fn) => [...fn(-x, -1), ...fn(x, 1)];
+
   // --- Props Builders ---
   function createPalmTree(x, z, y) {
     const g = new THREE.Group();
@@ -1983,6 +2128,12 @@
     const coco = new THREE.Mesh(new THREE.IcosahedronGeometry(0.24, 0), cocoMat);
     coco.position.set(cx + 0.25, cy - 0.35, cz);
     g.add(coco);
+        addVox(g, [
+      ...both(0.34, x => [[0x7a5634, 0.3, 0.3, 0.22, x, 0.3, 0], [0x7a5634, 0.22, 0.3, 0.3, 0, 0.3, x]]),
+      ...[1, 2, 3].map(i => [0x6b4a2c, 0.54 - i * 0.07, 0.1, 0.54 - i * 0.07, cx * i / 4, i * 1.5, cz * i / 4]),
+      [0x6b4322, 0.3, 0.32, 0.3, cx - 0.2, cy - 0.38, cz + 0.18], [0x855a30, 0.26, 0.28, 0.26, cx, cy - 0.4, cz - 0.26],
+      [0x3f8f38, 0.5, 0.34, 0.5, cx, cy + 0.05, cz]
+    ]);
     mergeStaticGroup(g);
     g.position.set(x, y - 0.25, z);
     return freezeStatic(g);
@@ -2009,6 +2160,7 @@
         g.add(br);
       });
     }
+        if (tint !== 0x3b3532) addVox(g, [[0x5e3f27, 0.34, 0.26, 0.9, 0, 0.3, 0], [0x5e3f27, 0.9, 0.26, 0.34, 0, 0.3, 0]]);
     mergeStaticGroup(g);
     g.position.set(x, y - 0.2, z);
     return freezeStatic(g);
@@ -2072,6 +2224,13 @@
       g.add(cap);
     }
 
+        const pebbles = [];
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.047 + rand() * 0.6, p = r * (0.12 + rand() * 0.12);
+      pebbles.push([i % 2 ? darkHex : colorHex, p, p * 0.7, p, Math.cos(a) * r * 1.12, p * 0.25, Math.sin(a) * r * 1.12]);
+      if (!isVolc && i < 3) pebbles.push([0x5c9142, 0.07, 0.3, 0.07, Math.cos(a + 0.5) * r * 1.05, 0.15, Math.sin(a + 0.5) * r * 1.05]);
+    }
+    addVox(g, pebbles);
     mergeStaticGroup(g);
     g.position.set(x, y - 0.06, z);
     g.rotation.y = rand() * Math.PI * 2;
@@ -2093,6 +2252,12 @@
       be.position.set((rand() - 0.5) * 1.1, 0.42 + rand() * 0.4, (rand() - 0.5) * 0.8);
       berries.add(be);
     }
+        const leaves = [];
+    for (let i = 0; i < 16; i++) {
+      const a = i * 2.4, p = 0.16 + rand() * 0.1;
+      leaves.push([i % 3 ? 0x4aa341 : 0x2f6e2c, p, p, p, Math.cos(a) * (0.55 + rand() * 0.4), 0.2 + rand() * 0.7, Math.sin(a) * (0.35 + rand() * 0.25)]);
+    }
+    addVox(g, leaves);
     mergeStaticGroup(g, ['berries']);
     mergeStaticGroup(berries);
     g.add(berries);
@@ -2107,13 +2272,20 @@
     const strap = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.12, 1.0), getSharedMat('crateStrap', () => new THREE.MeshStandardMaterial({ color: 0x4b4f54, flatShading: true })));
     strap.position.y = 0.46;
     g.add(box, strap);
+        addVox(g, [
+      ...both(0.57, x => [[0x7a5230, 0.12, 0.96, 0.12, x, 0.47, 0.46], [0x7a5230, 0.12, 0.96, 0.12, x, 0.47, -0.46],
+        [0x7a5230, 0.12, 0.1, 0.96, x, 0.92, 0], [0xb9bec4, 0.06, 0.06, 0.04, x * 0.75, 0.46, 0.51]]),
+      [0x7a5230, 1.2, 0.1, 0.12, 0, 0.92, 0.46], [0x7a5230, 1.2, 0.1, 0.12, 0, 0.92, -0.46],
+      [0xd1a840, 0.18, 0.2, 0.06, 0, 0.5, 0.52]
+    ]);
     g.position.set(x, y, z);
     g.rotation.y = rand() * Math.PI * 2;
     return g;
   }
 
   // --- Detailed Structure Meshes (Upgraded Hut/Shelter!) ---
-  function createStructureMesh(type, isGhost = false) {
+  const SHELTER_COSTS = { 2: { wood: 6, leaf: 4 }, 3: { wood: 8, stone: 4 } };
+  function createStructureMesh(type, isGhost = false, level = 1) {
     const g = new THREE.Group();
     const woodMat = new THREE.MeshStandardMaterial({ map: textures.plank, color: 0x9b6e3f, flatShading: true });
     const barkMat = new THREE.MeshStandardMaterial({ map: textures.bark, color: 0x6f4b2d, flatShading: true });
@@ -2195,6 +2367,105 @@
       const step = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.14, 0.55), woodMat);
       step.position.set(0, 0.08, 1.85);
       g.add(backWall, flap, matBed, pillow, lantern, chain, step);
+      if (level >= 2) { g.scale.set(1.22, 1.12, 1.22); }
+      if (level >= 3) {
+        const wingDeck = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.22, 2.5), woodMat);
+        wingDeck.position.set(2.55, 0.22, -0.1);
+        const wingRoof = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.16, 2.9), thatchMat);
+        wingRoof.position.set(2.55, 2.15, -0.1); wingRoof.rotation.z = -0.18;
+        const wingWall = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.65, 0.14), woodMat);
+        wingWall.position.set(2.55, 1.1, -1.3);
+        const wingSide = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.65, 2.5), woodMat);
+        wingSide.position.set(3.6, 1.1, -0.1);
+        g.add(wingDeck, wingRoof, wingWall, wingSide);
+      }
+      {
+        const P = [], box = (c, w, h, d, x, y, z, glow, rz) => P.push([c, w, h, d, x, y, z, glow, rz]);
+        const WOOD = [0x8a5f36, 0x9d7042, 0x77502d], STRAW = [0xc9a64f, 0xe0c372, 0xb08d3e];
+        const DARK = 0x5a3a22, ROPE = 0xc9a86a, STONE = [0x7f878e, 0x666e75, 0x959da3], IRON = 0x3b424a;
+        // Sàn ván, dầm viền, chân đá, bậc thang
+        for (let i = 0; i < 9; i++) box(WOOD[i % 3], 0.37, 0.05, 3.18, -1.56 + i * 0.39, 0.36, 0);
+        [-1.62, 1.62].forEach(z => box(DARK, 3.72, 0.2, 0.1, 0, 0.22, z));
+        [-1.82, 1.82].forEach(x => box(DARK, 0.1, 0.2, 3.3, x, 0.22, 0));
+        [-1.6, 0, 1.6].forEach(x => [-1.4, 1.4].forEach(z => box(STONE[1], 0.4, 0.2, 0.4, x, 0.05, z)));
+        box(DARK, 1.7, 0.1, 0.3, 0, 0.21, 1.74);
+        // Cột: đế và dây buộc
+        [-1.6, 1.6].forEach(x => [-1.4, 1.4].forEach(z => {
+          box(DARK, 0.34, 0.16, 0.34, x, 0.45, z);
+          [1.32, 1.42, 1.9].forEach(y => box(ROPE, 0.28, 0.06, 0.28, x, y, z));
+        }));
+        // Vách gỗ ghép thanh, nẹp ngang, đầu hồi
+        for (let i = 0; i < 12; i++) box(WOOD[(i * 2) % 3], 0.24, 1.75 + (i % 2) * 0.06, 0.06, -1.45 + i * 0.264, 1.18, -1.31);
+        [0.75, 1.65].forEach(y => box(DARK, 3.2, 0.09, 0.07, 0, y, -1.27));
+        [[2.15, 2.1], [2.37, 1.6], [2.59, 1.06], [2.81, 0.52]].forEach(([y, w], i) => box(WOOD[i % 3], w, 0.21, 0.12, 0, y, -1.42));
+        [-1.6, 1.6].forEach(x => {
+          for (let i = 0; i < 9; i++) box(WOOD[i % 3], 0.18, 0.9, 0.27, x, 0.82, -1.2 + i * 0.3);
+          box(DARK, 0.24, 0.09, 2.8, x, 1.3, 0);
+        });
+        // Mái lá xếp lớp, rìa tua, nóc mái
+        [-1, 1].forEach(k => {
+          [-0.02, 0.4, 0.82, 1.24].forEach((t, row) => {
+            for (let i = 0; i < 9; i++) box(STRAW[(i + row) % 3], 0.48, 0.07, 0.42,
+              k * (1.21 + t * 0.778), 2.14 - t * 0.629 + (i % 2) * 0.012, -1.76 + i * 0.44, false, k * -0.68);
+          });
+          for (let i = 0; i < 16; i++) box(STRAW[2], 0.2 + (i % 3) * 0.05, 0.05, 0.1, k * 2.17, 1.25, -1.85 + i * 0.247, false, k * -0.68);
+          [-2, 2].forEach(z => box(DARK, 2.6, 0.1, 0.09, k * 1.15, 2.08, z, false, k * -0.68));
+        });
+        for (let i = 0; i < 10; i++) box(i % 2 ? DARK : STRAW[2], 0.36, 0.18, 0.4, 0, 3.17, -1.8 + i * 0.4);
+        // Nội thất: chăn, bàn, bình gốm, khung đèn
+        box(0x9b3f35, 1.69, 0.09, 1.25, -0.35, 0.54, 0.2);
+        [-0.1, 0.45].forEach(z => box(0xd9a83e, 1.71, 0.1, 0.1, -0.35, 0.545, z));
+        box(0xf4ecd8, 0.9, 0.08, 0.3, -0.35, 0.67, -0.95);
+        box(DARK, 0.6, 0.08, 0.6, 1.1, 0.85, -0.8);
+        [0.86, 1.34].forEach(x => [-1.04, -0.56].forEach(z => box(DARK, 0.08, 0.48, 0.08, x, 0.6, z)));
+        box(0xa8593a, 0.22, 0.28, 0.22, 1, 1.03, -0.85); box(0x8a452c, 0.14, 0.08, 0.14, 1, 1.21, -0.85);
+        box(0xd9d2bd, 0.12, 0.12, 0.12, 1.28, 0.95, -0.66);
+        [2.19, 2.51].forEach(y => box(IRON, 0.28, 0.05, 0.28, 0.65, y, 0.8));
+        if (level >= 2) {
+          // Cấp 2: móng đá, lan can, cửa sổ, thùng nước, đuốc, cờ
+          for (let i = 0; i < 9; i++) [-1.72, 1.72].forEach(z => {
+            if (z < 0 || Math.abs(-1.6 + i * 0.4) > 0.9) box(STONE[i % 3], 0.36, 0.2, 0.22, -1.6 + i * 0.4, 0.08, z);
+          });
+          [-1, 1].forEach(k => {
+            [0.68, 0.98].forEach(y => box(DARK, 0.72, 0.08, 0.08, k * 1.22, y, 1.45));
+            [0.9, 1.22].forEach(x => box(WOOD[1], 0.08, 0.66, 0.08, k * x, 0.68, 1.45));
+            box(0x2b1d14, 0.06, 0.42, 0.62, k * 1.71, 0.92, 0);
+            box(0xffd27a, 0.04, 0.3, 0.5, k * 1.74, 0.92, 0, true);
+            box(DARK, 0.05, 0.42, 0.06, k * 1.77, 0.92, 0); box(DARK, 0.05, 0.06, 0.62, k * 1.77, 0.92, 0);
+            box(DARK, 0.09, 1.1, 0.09, k * 1.15, 0.55, 2.05);
+            box(IRON, 0.16, 0.12, 0.16, k * 1.15, 1.12, 2.05);
+            box(0xff8c2b, 0.12, 0.2, 0.12, k * 1.15, 1.28, 2.05, true);
+            box(0xffd24a, 0.07, 0.12, 0.07, k * 1.15, 1.43, 2.05, true);
+          });
+          box(WOOD[0], 0.55, 0.7, 0.55, -2.15, 0.35, 0.9);
+          [0.15, 0.55].forEach(y => box(IRON, 0.59, 0.07, 0.59, -2.15, y, 0.9));
+          box(0x45a9d3, 0.45, 0.03, 0.45, -2.15, 0.71, 0.9);
+          box(DARK, 0.07, 0.8, 0.07, 0, 3.6, -1.7);
+          box(0xb83a32, 0.55, 0.32, 0.04, 0.3, 3.82, -1.7); box(0xf0c850, 0.12, 0.12, 0.06, 0.28, 3.82, -1.7);
+        }
+        if (level >= 3) {
+          // Cấp 3: sàn, vách, mái chái nhà; ống khói; bàn chế tác; củi
+          for (let i = 0; i < 6; i++) box(WOOD[i % 3], 0.34, 0.05, 2.48, 1.66 + i * 0.36, 0.35, -0.1);
+          for (let i = 0; i < 8; i++) box(WOOD[(i * 2) % 3], 0.25, 1.65, 0.06, 1.6 + i * 0.27, 1.1, -1.2);
+          for (let i = 0; i < 9; i++) box(WOOD[i % 3], 0.06, 1.65, 0.25, 3.7, 1.1, -1.22 + i * 0.28);
+          [-0.95, -0.35, 0.25, 0.85].forEach((dx, c) => {
+            for (let i = 0; i < 7; i++) box(STRAW[(i + c) % 3], 0.62, 0.07, 0.4, 2.55 + dx, 2.26 - dx * 0.182 + c * 0.008, -1.34 + i * 0.415, false, -0.18);
+          });
+          box(DARK, 0.16, 1.7, 0.16, 3.6, 1.12, 1.15); box(DARK, 0.34, 0.14, 0.34, 3.6, 0.44, 1.15);
+          box(0xffd27a, 0.55, 0.4, 0.04, 2.5, 1.35, -1.15, true);
+          box(DARK, 0.06, 0.44, 0.06, 2.5, 1.35, -1.12); box(DARK, 0.65, 0.07, 0.12, 2.5, 1.11, -1.12);
+          for (let i = 0; i < 6; i++) box(STONE[i % 3], 0.44 - (i % 2) * 0.04, 0.22, 0.44 - (i % 2) * 0.04, 3.2, 1.95 + i * 0.22, -0.9);
+          box(IRON, 0.56, 0.1, 0.56, 3.2, 3.27, -0.9);
+          box(WOOD[1], 1, 0.12, 0.55, 2.55, 0.95, -0.75);
+          [2.13, 2.97].forEach(x => box(DARK, 0.1, 0.55, 0.45, x, 0.64, -0.75));
+          box(IRON, 0.22, 0.14, 0.16, 2.3, 1.08, -0.75); box(DARK, 0.4, 0.06, 0.07, 2.75, 1.04, -0.7);
+          [[0.47, -0.2], [0.47, 0.06], [0.47, 0.32], [0.69, -0.07], [0.69, 0.19]].forEach(([y, z]) => {
+            box(0x6f4b2d, 0.6, 0.22, 0.23, 3.3, y, z); box(0xd8ae72, 0.03, 0.16, 0.17, 2.99, y, z);
+          });
+        }
+        addVox(g, P);
+      }
+      // Shelter capped at 3 levels
     } else if (type === 'fence') {
       for (let i = -1; i <= 1; i++) {
         const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 1.7, 5), barkMat);
@@ -2250,7 +2521,7 @@
   function makeAlertSprite(symbol, color) {
     const c = document.createElement('canvas'); c.width = 64; c.height = 64;
     const ctx = c.getContext('2d');
-    ctx.font = 'bold 48px Courier New, monospace';
+    ctx.font = 'bold 48px VT323, monospace';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineWidth = 7; ctx.strokeStyle = '#0c0c12';
     ctx.strokeText(symbol, 32, 34);
@@ -2291,10 +2562,19 @@
       const arm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.68, 0.2), skinMat);
       arm.position.set(ax, 1.18, 0.34); arm.rotation.x = Math.PI / 2 - 0.18; g.add(arm);
     });
+        addVox(g, [
+      ...both(0.17, x => [[0x17181f, 0.27, 0.14, 0.34, x, 0.07, 0.04], [0x6f9458, 0.25, 0.1, 0.25, x, 0.36, 0.005]]),
+      ...both(0.44, x => [[0x3b4d42, 0.23, 0.24, 0.24, x, 1.23, 0.08], [0x5d7d4a, 0.21, 0.08, 0.22, x, 1.3, 0.62]]),
+      [0x1d1f28, 0.64, 0.1, 0.36, 0, 0.72, 0], [0x8a2f2f, 0.14, 0.18, 0.03, 0.14, 1.08, 0.18],
+      [0xd9d2bd, 0.2, 0.03, 0.03, 0.14, 1.11, 0.2], [0xd9d2bd, 0.2, 0.03, 0.03, 0.14, 1.04, 0.2],
+      [0x25301f, 0.5, 0.12, 0.48, 0, 1.88, 0.02], [0x25301f, 0.48, 0.22, 0.08, 0, 1.72, -0.19],
+      [0x4c6a3b, 0.36, 0.05, 0.05, 0, 1.73, 0.27], [0x5d7d4a, 0.07, 0.1, 0.08, 0, 1.58, 0.28],
+      [0xe8e2cc, 0.04, 0.04, 0.03, -0.05, 1.5, 0.29], [0xe8e2cc, 0.04, 0.03, 0.03, 0.05, 1.48, 0.29]
+    ]);
     const { qMark, eMark } = attachAlerts(g, 2.25);
     g.position.set(x, getIslandHeight(x, z), z); worldGroup.add(g);
     const f = rand() * Math.PI * 2;
-    return { kind: 'zombie', name: 'Zombie Đêm', mesh: g, qMark, eMark, hp: 75, maxHp: 75, dmg: 14, speed: 3.15, x, z, vx: 0, vz: 0, facing: f, aiState: 'patrol', alertTimer: 0, loseTimer: 0, visionRange: 19, hearRange: 8.5, fovDot: 0.25, dirTimer: rand() * 3, atkCooldown: 0, radius: 0.72 };
+    return { kind: 'zombie', name: 'Zombie Đêm', mesh: g, qMark, eMark, hp: 105, maxHp: 105, dmg: 14, speed: 3.15, x, z, vx: 0, vz: 0, facing: f, aiState: 'patrol', alertTimer: 0, loseTimer: 0, visionRange: 19, hearRange: 8.5, fovDot: 0.25, dirTimer: rand() * 3, atkCooldown: 0, radius: 0.72 };
   }
 
   function createCrab(x, z) {
@@ -2306,10 +2586,16 @@
       const claw = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.42, 4), clawMat);
       claw.position.set(sx, 0.25, 0.46); claw.rotation.x = Math.PI / 2; g.add(claw);
     });
+        addVox(g, [
+      ...both(0.16, x => [[0xd94e2a, 0.05, 0.2, 0.05, x, 0.55, 0.3], [0x141414, 0.1, 0.1, 0.1, x, 0.68, 0.3, true]]),
+      ...both(0.62, (x, k) => [0.2, -0.04, -0.28].flatMap(z => [[0xc4421f, 0.26, 0.08, 0.08, x, 0.24, z], [0xa83416, 0.08, 0.24, 0.08, x + k * 0.14, 0.12, z]])),
+      ...both(0.55, x => [[0xf2713c, 0.26, 0.2, 0.2, x, 0.27, 0.34], [0xffc09a, 0.07, 0.07, 0.2, x, 0.38, 0.55]]),
+      [0xa83416, 0.3, 0.08, 0.26, 0, 0.53, -0.05], [0xf2a06c, 0.14, 0.07, 0.14, 0.24, 0.5, 0.06], [0xf2a06c, 0.11, 0.07, 0.11, -0.26, 0.49, -0.1]
+    ]);
     const { qMark, eMark } = attachAlerts(g, 1.35);
     g.position.set(x, getIslandHeight(x, z), z); worldGroup.add(g);
     const f = rand() * Math.PI * 2;
-    return { kind: 'crab', name: 'Cua khổng lồ', mesh: g, qMark, eMark, hp: 35, maxHp: 35, dmg: 7, speed: 2.35, x, z, vx: 0, vz: 0, facing: f, aiState: 'patrol', alertTimer: 0, loseTimer: 0, visionRange: 11.5, hearRange: 4.5, fovDot: 0.42, dirTimer: rand() * 3, atkCooldown: 0, radius: 0.7 };
+    return { kind: 'crab', name: 'Cua khổng lồ', mesh: g, qMark, eMark, hp: 55, maxHp: 55, dmg: 7, speed: 2.35, x, z, vx: 0, vz: 0, facing: f, aiState: 'patrol', alertTimer: 0, loseTimer: 0, visionRange: 11.5, hearRange: 4.5, fovDot: 0.42, dirTimer: rand() * 3, atkCooldown: 0, radius: 0.7 };
   }
 
   function createSnake(x, z) {
@@ -2331,10 +2617,12 @@
     const tongue = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.02, 0.22), new THREE.MeshBasicMaterial({ color: 0xff3b3b }));
     tongue.position.set(0, 0.16, 0.88);
     g.add(head, tongue);
+        segs.forEach((seg, i) => addVox(seg, [[i % 2 ? 0x8a7a1e : 0x25601f, 0.1 - i * 0.01, 0.06, 0.1 - i * 0.01, 0, 0.16 - i * 0.018, 0]]));
+    addVox(g, [...both(0.09, x => [[0xffd21f, 0.06, 0.06, 0.06, x, 0.25, 0.68, true], [0xf4f2ea, 0.025, 0.09, 0.025, x * 0.6, 0.11, 0.76]])]);
     const { qMark, eMark } = attachAlerts(g, 1.05);
     g.position.set(x, getIslandHeight(x, z), z); worldGroup.add(g);
     const f = rand() * Math.PI * 2;
-    return { kind: 'snake', name: 'Rắn lục độc', mesh: g, segs, qMark, eMark, hp: 24, maxHp: 24, dmg: 9, speed: 3.3, x, z, vx: 0, vz: 0, facing: f, aiState: 'patrol', alertTimer: 0, loseTimer: 0, visionRange: 10.5, hearRange: 4.8, fovDot: 0.35, dirTimer: rand() * 3, atkCooldown: 0, radius: 0.65 };
+    return { kind: 'snake', name: 'Rắn lục độc', mesh: g, segs, qMark, eMark, hp: 40, maxHp: 40, dmg: 9, speed: 3.3, x, z, vx: 0, vz: 0, facing: f, aiState: 'patrol', alertTimer: 0, loseTimer: 0, visionRange: 10.5, hearRange: 4.8, fovDot: 0.35, dirTimer: rand() * 3, atkCooldown: 0, radius: 0.65 };
   }
 
   function createGolem(x, z) {
@@ -2356,10 +2644,17 @@
       arm.position.set(ax, 1.4, 0.15); g.add(arm);
     });
     g.add(torso, core, head);
+        addVox(g, [
+      ...both(0.55, x => [[0x262120, 0.6, 0.7, 0.65, x, 0.35, 0], [0x3f3836, 0.7, 0.22, 0.85, x, 0.11, 0.1]]),
+      ...both(1.25, x => [[0x443c39, 0.85, 0.5, 0.8, x, 2.25, 0.1], [0x262120, 0.72, 0.55, 0.72, x, 0.55, 0.18],
+        [0xff621f, 0.57, 0.07, 0.57, x, 1.25, 0.15, true], [0x443c39, 0.18, 0.28, 0.18, x, 2.62, 0]]),
+      [0xff621f, 0.09, 0.5, 0.06, -0.55, 1.75, 0.86, true], [0xff621f, 0.35, 0.08, 0.06, 0.55, 1.3, 0.86, true],
+      [0x262120, 0.8, 0.16, 0.3, 0, 3.02, 0.45], [0xffb347, 0.3, 0.07, 0.08, 0, 2.55, 0.66, true]
+    ]);
     const { qMark, eMark } = attachAlerts(g, 3.8);
     g.position.set(x, getIslandHeight(x, z), z); worldGroup.add(g);
     const f = rand() * Math.PI * 2;
-    return { kind: 'golem', name: 'Quái Đá Dung Nham', mesh: g, qMark, eMark, hp: 110, maxHp: 110, dmg: 18, speed: 2.25, x, z, vx: 0, vz: 0, facing: f, aiState: 'patrol', alertTimer: 0, loseTimer: 0, visionRange: 16, hearRange: 6.5, fovDot: 0.3, dirTimer: rand() * 3, atkCooldown: 0, radius: 1.35 };
+    return { kind: 'golem', name: 'Quái Đá Dung Nham', mesh: g, qMark, eMark, hp: 195, maxHp: 195, dmg: 18, speed: 2.25, x, z, vx: 0, vz: 0, facing: f, aiState: 'patrol', alertTimer: 0, loseTimer: 0, visionRange: 16, hearRange: 6.5, fovDot: 0.3, dirTimer: rand() * 3, atkCooldown: 0, radius: 1.35 };
   }
 
   function createBogger(x, z) {
@@ -2375,10 +2670,16 @@
       eye.position.set(ex, 1.45, 0.72); g.add(eye);
     });
     g.add(body, crest);
+        addVox(g, [
+      ...both(0.42, x => [[0x2c441d, 0.4, 0.45, 0.45, x, 0.22, 0], [0x8a9a5b, 0.1, 0.08, 0.14, x, 0.05, 0.27]]),
+      ...both(0.95, x => [[0x3b5927, 0.3, 0.9, 0.32, x, 0.95, 0.1], [0x2c441d, 0.42, 0.34, 0.42, x, 0.4, 0.18], [0x6f9a3c, 0.36, 0.16, 0.4, x * 0.9, 1.52, 0]]),
+      [0x18240f, 0.6, 0.16, 0.1, 0, 1.08, 0.74], [0xe8e2cc, 0.08, 0.13, 0.06, -0.2, 1.1, 0.8], [0xe8e2cc, 0.08, 0.13, 0.06, 0.2, 1.1, 0.8],
+      [0x6f9a3c, 0.08, 0.5, 0.06, -0.5, 1.35, 0.66], [0x6f9a3c, 0.08, 0.36, 0.06, 0.46, 0.9, 0.7], [0xd9764a, 0.22, 0.1, 0.22, 0.45, 2.02, 0.1]
+    ]);
     const { qMark, eMark } = attachAlerts(g, 2.95);
     g.position.set(x, getIslandHeight(x, z), z); worldGroup.add(g);
     const f = rand() * Math.PI * 2;
-    return { kind: 'bogger', name: 'Quái Đầm Lầy', mesh: g, qMark, eMark, hp: 80, maxHp: 80, dmg: 13, speed: 2.85, x, z, vx: 0, vz: 0, facing: f, aiState: 'patrol', alertTimer: 0, loseTimer: 0, visionRange: 14, hearRange: 6.0, fovDot: 0.3, dirTimer: rand() * 3, atkCooldown: 0, radius: 1.0 };
+    return { kind: 'bogger', name: 'Quái Đầm Lầy', mesh: g, qMark, eMark, hp: 125, maxHp: 125, dmg: 13, speed: 2.85, x, z, vx: 0, vz: 0, facing: f, aiState: 'patrol', alertTimer: 0, loseTimer: 0, visionRange: 14, hearRange: 6.0, fovDot: 0.3, dirTimer: rand() * 3, atkCooldown: 0, radius: 1.0 };
   }
 
   function createFrostBeast(x, z) {
@@ -2399,13 +2700,115 @@
       eye.position.set(ex, 2.45, 0.72); g.add(eye);
     });
     g.add(body, head);
+        addVox(g, [
+      ...both(0.45, x => [[0xa9d4ee, 0.46, 0.6, 0.5, x, 0.3, 0], [0x58a6d6, 0.12, 0.1, 0.18, x, 0.05, 0.3]]),
+      ...both(1.08, x => [[0xd4eefc, 0.36, 1.05, 0.38, x, 1.45, 0.1], [0xa9d4ee, 0.5, 0.42, 0.5, x, 0.75, 0.18],
+        [0x58a6d6, 0.2, 0.5, 0.2, x * 0.9, 2.2, -0.05], [0xeafaff, 0.1, 0.2, 0.14, x, 0.48, 0.42]]),
+      [0x3b6f91, 0.42, 0.14, 0.12, 0, 2.18, 0.72], [0xffffff, 0.07, 0.14, 0.06, -0.13, 2.17, 0.8], [0xffffff, 0.07, 0.14, 0.06, 0.13, 2.17, 0.8],
+      [0x58a6d6, 0.22, 0.55, 0.22, 0, 2.3, -0.62], [0x58a6d6, 0.2, 0.4, 0.2, 0, 1.75, -0.86]
+    ]);
     const { qMark, eMark } = attachAlerts(g, 3.6);
     g.position.set(x, getIslandHeight(x, z), z); worldGroup.add(g);
     const f = rand() * Math.PI * 2;
-    return { kind: 'frost', name: 'Quái Băng Cổ', mesh: g, qMark, eMark, hp: 95, maxHp: 95, dmg: 15, speed: 3.15, x, z, vx: 0, vz: 0, facing: f, aiState: 'patrol', alertTimer: 0, loseTimer: 0, visionRange: 17, hearRange: 6.5, fovDot: 0.32, dirTimer: rand() * 3, atkCooldown: 0, radius: 1.15 };
+    return { kind: 'frost', name: 'Quái Băng Cổ', mesh: g, qMark, eMark, hp: 145, maxHp: 145, dmg: 15, speed: 3.15, x, z, vx: 0, vz: 0, facing: f, aiState: 'patrol', alertTimer: 0, loseTimer: 0, visionRange: 17, hearRange: 6.5, fovDot: 0.32, dirTimer: rand() * 3, atkCooldown: 0, radius: 1.15 };
   }
 
   // --- Pirate Raft & Band (2-6 Pirates with Axe/Spear/Shotgun) ---
+  function createPig(x, z) {
+    const g = new THREE.Group();
+    const pink = getSharedMat('pigPink', () => new THREE.MeshStandardMaterial({ color: 0xf09aa5, roughness: 0.8, flatShading: true }));
+    const dark = getSharedMat('pigDark', () => new THREE.MeshStandardMaterial({ color: 0xd97a87, roughness: 0.85, flatShading: true }));
+    const eyeMat = getSharedMat('mobEye', () => new THREE.MeshBasicMaterial({ color: 0x16161c }));
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.62, 1.35), pink);
+    body.position.y = 0.62; body.castShadow = true;
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.58, 0.66), pink);
+    head.position.set(0, 0.72, 0.86); head.castShadow = true;
+    const snout = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.28, 0.22), dark);
+    snout.position.set(0, 0.64, 1.24);
+    const earL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.08), dark); earL.position.set(-0.28, 1.04, 0.78); earL.rotation.z = 0.35;
+    const earR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.08), dark); earR.position.set(0.28, 1.04, 0.78); earR.rotation.z = -0.35;
+    const eL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.06), eyeMat); eL.position.set(-0.18, 0.80, 1.19);
+    const eR = eL.clone(); eR.position.x = 0.18;
+    const legGeo = new THREE.BoxGeometry(0.20, 0.38, 0.20);
+    const legs = [[-0.3, 0.19, 0.42], [0.3, 0.19, 0.42], [-0.3, 0.19, -0.42], [0.3, 0.19, -0.42]].map(([lx, ly, lz]) => {
+      const m = new THREE.Mesh(legGeo, dark); m.position.set(lx, ly, lz); return m;
+    });
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.18, 0.10), dark); tail.position.set(0, 0.78, -0.72); tail.rotation.x = 0.5;
+    g.add(body, head, snout, earL, earR, eL, eR, tail, ...legs);
+        legs.forEach(l => addVox(l, [[0x5a3a30, 0.22, 0.1, 0.23, 0, -0.14, 0.01]]));
+    addVox(g, [
+      ...both(0.08, x => [[0x6e2f3a, 0.06, 0.09, 0.03, x, 0.64, 1.36]]),
+      ...both(0.2, x => [[0xf4f0dd, 0.05, 0.13, 0.05, x, 0.56, 1.25], [0xffffff, 0.03, 0.03, 0.02, x * 0.85, 0.82, 1.22, true]]),
+      [0xa8606c, 0.14, 0.1, 0.9, 0, 0.97, -0.08], [0xfbc4cb, 0.97, 0.1, 0.8, 0, 0.34, 0], [0xd97a87, 0.08, 0.08, 0.16, 0.05, 0.88, -0.8]
+    ]);
+    const gy = getIslandHeight(x, z);
+    g.position.set(x, gy, z);
+    worldGroup.add(g);
+    return {
+      kind: 'pig', name: 'Heo rừng', passive: true, mesh: g, legs, x, z, hp: 52, maxHp: 52, dmg: 0, speed: 3.1,
+      visionRange: 0, hearRange: 0, fovDot: 1, aiState: 'patrol', alertTimer: 0, loseTimer: 0,
+      fleeTimer: 0, atkCooldown: 0, patrolTarget: { x, z }, patrolTimer: 2, facing: Math.random() * Math.PI * 2,
+      qMark: null, eMark: null
+    };
+  }
+
+  function createChicken(x, z) {
+    const g = new THREE.Group();
+    const white = getSharedMat('chkWhite', () => new THREE.MeshStandardMaterial({ color: 0xf4f2ea, roughness: 0.85, flatShading: true }));
+    const red = getSharedMat('chkRed', () => new THREE.MeshStandardMaterial({ color: 0xd93a32, roughness: 0.75, flatShading: true }));
+    const yellow = getSharedMat('chkYel', () => new THREE.MeshStandardMaterial({ color: 0xeba92d, roughness: 0.75, flatShading: true }));
+    const eyeMat = getSharedMat('mobEye', () => new THREE.MeshBasicMaterial({ color: 0x16161c }));
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.42, 0.62), white);
+    body.position.y = 0.42; body.castShadow = true;
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, 0.34), white);
+    head.position.set(0, 0.68, 0.32); head.castShadow = true;
+    const comb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.22), red); comb.position.set(0, 0.90, 0.30);
+    const beak = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.09, 0.18), yellow); beak.position.set(0, 0.64, 0.54);
+    const wattle = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.12, 0.10), red); wattle.position.set(0, 0.55, 0.48);
+    const eL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.05), eyeMat); eL.position.set(-0.16, 0.72, 0.40);
+    const eR = eL.clone(); eR.position.x = 0.16;
+    const wingL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.26, 0.38), white); wingL.position.set(-0.26, 0.44, -0.02);
+    const wingR = wingL.clone(); wingR.position.x = 0.26;
+    const legL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.24, 0.08), yellow); legL.position.set(-0.12, 0.12, 0);
+    const legR = legL.clone(); legR.position.x = 0.12;
+    g.add(body, head, comb, beak, wattle, eL, eR, wingL, wingR, legL, legR);
+        [legL, legR].forEach(l => addVox(l, [[0xeba92d, 0.16, 0.04, 0.2, 0, -0.1, 0.05]]));
+    addVox(g, [
+      ...both(0.31, x => [[0xd9d4c4, 0.04, 0.16, 0.3, x, 0.42, -0.08], [0xb8b09c, 0.04, 0.08, 0.2, x, 0.38, -0.2]]),
+      [0x2f4a3a, 0.08, 0.34, 0.14, 0, 0.68, -0.34], [0xd9d4c4, 0.08, 0.26, 0.14, -0.1, 0.62, -0.34], [0xd9d4c4, 0.08, 0.26, 0.14, 0.1, 0.62, -0.34],
+      [0xd93a32, 0.07, 0.08, 0.07, 0, 0.93, 0.38], [0xc78418, 0.1, 0.03, 0.12, 0, 0.59, 0.54]
+    ]);
+    const gy = getIslandHeight(x, z);
+    g.position.set(x, gy, z);
+    worldGroup.add(g);
+    return {
+      kind: 'chicken', name: 'Gà rừng', passive: true, mesh: g, legs: [legL, legR], x, z, hp: 22, maxHp: 22, dmg: 0, speed: 3.7,
+      visionRange: 0, hearRange: 0, fovDot: 1, aiState: 'patrol', alertTimer: 0, loseTimer: 0,
+      fleeTimer: 0, atkCooldown: 0, patrolTarget: { x, z }, patrolTimer: 1.8, facing: Math.random() * Math.PI * 2,
+      qMark: null, eMark: null
+    };
+  }
+
+  function createCarcassMesh(kind, roasted) {
+    const g = new THREE.Group();
+    if (kind === 'pig') {
+      const mat = getSharedMat(roasted ? 'roastPig' : 'rawPigCarc', () => new THREE.MeshStandardMaterial({ color: roasted ? 0xa64e1b : 0xe38a96, roughness: roasted ? 0.38 : 0.85, flatShading: true }));
+      const bone = getSharedMat('carcBone', () => new THREE.MeshStandardMaterial({ color: 0xe8e0cf, roughness: 0.7 }));
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.44, 1.05), mat); body.position.y = 0.24; body.castShadow = true;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.38, 0.44), mat); head.position.set(0, 0.22, 0.66);
+      const spit = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.55, 6), bone);
+      spit.rotation.x = Math.PI / 2; spit.position.y = 0.24;
+      g.add(body, head, spit);
+    } else {
+      const mat = getSharedMat(roasted ? 'roastChk' : 'rawChkCarc', () => new THREE.MeshStandardMaterial({ color: roasted ? 0xc26c22 : 0xebd7c7, roughness: roasted ? 0.36 : 0.85, flatShading: true }));
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.32, 0.56), mat); body.position.y = 0.18; body.castShadow = true;
+      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 0.28), mat); legL.position.set(-0.22, 0.18, -0.14);
+      const legR = legL.clone(); legR.position.x = 0.22;
+      g.add(body, legL, legR);
+    }
+    return g;
+  }
+
   function createPirateRaftMesh() {
     const g = new THREE.Group();
     const darkWood = new THREE.MeshStandardMaterial({ map: textures.bark, color: 0x4a311f, flatShading: true });
@@ -2487,11 +2890,20 @@
     }
     g.add(wArm);
 
+        addVox(g, [
+      ...both(0.18, x => [[0x3a2517, 0.28, 0.2, 0.34, x, 0.1, 0.04], [0x5a3b22, 0.29, 0.07, 0.29, x, 0.23, 0]]),
+      ...both(0.44, x => [[coatMat.color.getHex(), 0.22, 0.34, 0.24, x, 1.34, 0], [0xd1a840, 0.25, 0.07, 0.27, x, 1.53, 0]]),
+      [skinMat.color.getHex(), 0.16, 0.4, 0.18, -0.45, 0.98, 0], [skinMat.color.getHex(), 0.15, 0.14, 0.18, 0.44, 1.14, 0.14],
+      [0xe8dcc0, 0.2, 0.5, 0.03, 0, 1.24, 0.22], [0xd1a840, 0.05, 0.05, 0.03, -0.16, 1.34, 0.23],
+      [0xd1a840, 0.05, 0.05, 0.03, -0.16, 1.14, 0.23], [0xf0c850, 0.14, 0.12, 0.04, 0, 0.82, 0.24],
+      [0x111111, 0.08, 0.07, 0.05, -0.1, 1.82, 0.26], [0x4a2a16, 0.32, 0.18, 0.12, 0, 1.62, 0.22],
+      [0xf0c850, 0.05, 0.09, 0.05, -0.29, 1.7, 0], [0xf2efe4, 0.11, 0.09, 0.03, 0, weaponType === 'shotgun' ? 2.06 : 1.97, 0.31]
+    ]);
     const { qMark, eMark } = attachAlerts(g, 2.75);
     g.position.set(x, getIslandHeight(x, z), z);
     worldGroup.add(g);
     const f = rand() * Math.PI * 2;
-    const wLabel = weaponType === 'shotgun' ? 'Súng' : weaponType === 'spear' ? 'Giáo' : 'Rìu';
+    const wLabel = weaponType === 'shotgun' ? 'Lục xoay' : weaponType === 'spear' ? 'Giáo' : 'Rìu';
     return {
       kind: 'pirate',
       weapon: weaponType,
@@ -2514,35 +2926,27 @@
     };
   }
 
-  function spawnPirateBand() {
-    // STRICT: Only spawn when NO pirate band is currently alive!
-    if (creatures.some(c => c.kind === 'pirate')) return;
-    const angle = rand() * Math.PI * 2;
-    const shoreR = 112;
-    const landX = Math.cos(angle) * shoreR;
-    const landZ = Math.sin(angle) * shoreR;
-    const startX = Math.cos(angle) * 185;
-    const startZ = Math.sin(angle) * 185;
-
-    if (pirateRaft && pirateRaft.mesh) worldGroup.remove(pirateRaft.mesh);
-    const raftMesh = createPirateRaftMesh();
-    raftMesh.position.set(startX, WATER_LEVEL + 0.08, startZ);
-    raftMesh.rotation.y = Math.atan2(-Math.cos(angle), -Math.sin(angle));
-    worldGroup.add(raftMesh);
-
-    const bandCount = 2 + Math.floor(Math.random() * 5); // 2-6 pirates
-    pirateRaft = {
-      mesh: raftMesh,
-      x: startX, z: startZ,
-      targetX: Math.cos(angle) * 128,
-      targetZ: Math.sin(angle) * 128,
-      landX, landZ,
-      bandCount,
-      disembarked: false
-    };
+  let pirateRaids = [];
+  function spawnPirateBand(massive = false) {
+    if (!massive && creatures.some(c => c.kind === 'pirate' && c.home !== 'pirate' && !c.dying)) return;
+    const pi = ISLANDS.find(i => i.id === 'pirate') || { dockX: 280, dockZ: 310 };
+    const shipCount = massive ? 3 : 1;
+    for (let s = 0; s < shipCount; s++) {
+      const ang = (s === 0 ? Math.atan2(pi.dockZ, pi.dockX) : Math.atan2(pi.dockZ, pi.dockX) + (s === 1 ? -0.42 : 0.42));
+      const startX = pi.dockX + (s - 1) * 14, startZ = pi.dockZ + (s - 1) * 10;
+      const landX = Math.cos(ang) * 112, landZ = Math.sin(ang) * 112;
+      const raftMesh = createPirateRaftMesh();
+      raftMesh.position.set(startX, WATER_LEVEL + 0.08, startZ);
+      raftMesh.rotation.y = Math.atan2(landX - startX, landZ - startZ);
+      worldGroup.add(raftMesh);
+      const bandCount = massive ? 5 : (2 + Math.floor(Math.random() * 5));
+      const rObj = { mesh: raftMesh, x: startX, z: startZ, targetX: Math.cos(ang) * 126, targetZ: Math.sin(ang) * 126, landX, landZ, bandCount, disembarked: false };
+      pirateRaids.push(rObj);
+      if (s === 0) pirateRaft = rObj;
+    }
     pirateBandActive = true;
     AudioFX.alert();
-    toast(`🏴‍☠️ Một băng hải tặc (${bandCount} người) đang chèo bè tiến vào Đảo Chính!`);
+    toast(massive ? '🚨 ĐẠI TẤN CÔNG! 3 tàu hải tặc (15 tên) đang rời Đảo Cướp Biển!' : '🏴‍☠️ Bè hải tặc đang xuất phát từ Đảo Cướp Biển tới Đảo Chính!');
   }
 
   // --- Ocean Shark (only chases & bites when player is SWIMMING & detected!) ---
@@ -2600,6 +3004,12 @@
     });
 
     g.add(body, back, belly, dorsal, tail);
+        addVox(g, [
+      ...both(1, (x, k) => [[0.55, 0.23], [0.7, 0.2], [0.85, 0.17]].map(([z, w]) => [0x1d2b38, 0.04, 0.2, 0.05, k * w, 0.02, z])),
+      [0x7a1f26, 0.24, 0.07, 0.22, 0, -0.08, 1.15],
+      ...[-0.09, -0.03, 0.03, 0.09].map(x => [0xffffff, 0.035, 0.06, 0.035, x, -0.12, 1.24]),
+      [0x324658, 0.06, 0.24, 0.24, 0, 0.45, -1.05]
+    ]);
     const { qMark, eMark } = attachAlerts(g, 1.65);
     g.position.set(x, WATER_LEVEL - 0.32, z);
     worldGroup.add(g);
@@ -2608,7 +3018,7 @@
       kind: 'shark',
       name: 'Cá mập biển',
       mesh: g, tail, qMark, eMark,
-      hp: 85, maxHp: 85,
+      hp: 125, maxHp: 125,
       dmg: 18, speed: 6.4,
       x, z, vx: 0, vz: 0,
       facing: f,
@@ -2635,7 +3045,7 @@
     const { qMark, eMark } = attachAlerts(g, 2.8);
     g.position.set(x, getIslandHeight(x, z), z); worldGroup.add(g);
     const f = rand() * Math.PI * 2;
-    return { kind: 'spirit', name: 'Bóng đêm đảo', mesh: g, qMark, eMark, hp: 55, maxHp: 55, dmg: 14, speed: 3.2, x, z, vx: 0, vz: 0, facing: f, aiState: 'patrol', alertTimer: 0, loseTimer: 0, visionRange: 17.5, hearRange: 7.0, fovDot: 0.28, dirTimer: rand() * 3, atkCooldown: 1, radius: 0.75 };
+    return { kind: 'spirit', name: 'Bóng đêm đảo', mesh: g, qMark, eMark, hp: 80, maxHp: 80, dmg: 14, speed: 3.2, x, z, vx: 0, vz: 0, facing: f, aiState: 'patrol', alertTimer: 0, loseTimer: 0, visionRange: 17.5, hearRange: 7.0, fovDot: 0.28, dirTimer: rand() * 3, atkCooldown: 1, radius: 0.75 };
   }
 
   function spawnParticles(x, y, z, color, count = 7, speed = 3.2) {
@@ -2648,7 +3058,20 @@
   }
 
   // --- Populate 4 Islands with HIGH Tree Density & Unique Monsters ---
+  let activeOnlineSeed = null;
+  let roomHostId = null;
+  let isOnlineHost = true;
+  let worldTimeSyncTimer = 0;
+  let creatureSyncTimer = 0;
+  const remoteCreatureMap = new Map();
+  let roomRemovedResRef = null, roomBerriesRef = null, roomDropsRef = null, roomStructsRef = null, roomCreaturesRef = null, roomHitsRef = null, roomTimeRef = null;
+
+  function makeNetId(prefix) {
+    return prefix + '_' + Math.random().toString(36).slice(2, 8) + '_' + Date.now().toString(36);
+  }
+
   function populateWorld() {
+    worldSeed = (activeOnlineSeed !== null) ? activeOnlineSeed : 1337;
     while (worldGroup.children.length) worldGroup.remove(worldGroup.children[0]);
     resources = []; structures = []; creatures = []; droppedItems = [];
     fireLights.forEach(l => scene.remove(l)); fireLights = [];
@@ -2838,6 +3261,111 @@
       sharksSpawned++;
     }
 
+    // Build Pirate Island Village (houses, dock, crates & 8 starting pirates)
+    const pi = ISLANDS.find(i => i.id === 'pirate');
+    if (pi) {
+      // Detailed Pirate Island Pier extending from exact waterline toward Main Island
+      const dirToMainX = -pi.x, dirToMainZ = -pi.z;
+      const dLen = Math.hypot(dirToMainX, dirToMainZ) || 1;
+      const ux = dirToMainX / dLen, uz = dirToMainZ / dLen;
+      let shoreR = pi.r * 0.85;
+      for (let sr = pi.r * 0.5; sr < pi.r * 1.15; sr += 0.8) {
+        if (getIslandHeight(pi.x + ux * sr, pi.z + uz * sr) <= 0.12) { shoreR = sr; break; }
+      }
+      const pierStartX = pi.x + ux * (shoreR - 2.2);
+      const pierStartZ = pi.z + uz * (shoreR - 2.2);
+      const pierLen = 28;
+      const pierWid = 5.6;
+      const pierYaw = Math.atan2(ux, uz);
+      const pierGroup = new THREE.Group();
+      const plankMat = getSharedMat('pirateDock', () => new THREE.MeshStandardMaterial({ map: textures.plank, color: 0x734e2c, roughness: 0.9, flatShading: true }));
+      const postMat = getSharedMat('piratePost', () => new THREE.MeshStandardMaterial({ color: 0x4b311a, roughness: 0.95, flatShading: true }));
+      const railMat = getSharedMat('pirateRail', () => new THREE.MeshStandardMaterial({ color: 0x8f6b43, roughness: 0.88, flatShading: true }));
+      const ironMat = getSharedMat('pirateIron', () => new THREE.MeshStandardMaterial({ color: 0x2c2f36, roughness: 0.55, metalness: 0.4, flatShading: true }));
+      const glowMat = getSharedMat('pirateLamp', () => new THREE.MeshBasicMaterial({ color: 0xffd27a }));
+      [-2.1, 2.1].forEach(bx => {
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.46, pierLen), postMat);
+        beam.position.set(bx, 0.52, pierLen * 0.5);
+        pierGroup.add(beam);
+      });
+      for (let pz = 0.5; pz < pierLen; pz += 1.05) {
+        const plank = new THREE.Mesh(new THREE.BoxGeometry(pierWid, 0.22, 0.92), plankMat);
+        plank.position.set(0, 0.82, pz);
+        plank.receiveShadow = true;
+        pierGroup.add(plank);
+      }
+      for (let i = 0; i <= 5; i++) {
+        const pz = 2 + i * 5.0;
+        [-2.55, 2.55].forEach(px => {
+          const piling = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 6.2, 6), postMat);
+          piling.position.set(px, -1.2, pz);
+          piling.castShadow = true;
+          pierGroup.add(piling);
+          if (i === 5) {
+            const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.34, 0.3, 6), ironMat);
+            cap.position.set(px, 1.98, pz);
+            pierGroup.add(cap);
+          }
+        });
+        if (i < 5) {
+          [-2.55, 2.55].forEach(px => {
+            const rope = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 5.0), railMat);
+            rope.position.set(px, 1.62, pz + 2.5);
+            pierGroup.add(rope);
+          });
+        }
+      }
+      const lampPost = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.6, 0.22), postMat);
+      lampPost.position.set(2.45, 2.6, pierLen - 0.8);
+      const lampBox = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.52, 0.42), glowMat);
+      lampBox.position.set(2.05, 4.15, pierLen - 0.8);
+      const lampArm = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.14, 0.14), ironMat);
+      lampArm.position.set(2.2, 4.42, pierLen - 0.8);
+      pierGroup.add(lampPost, lampBox, lampArm);
+      const pierLight = new THREE.PointLight(0xffb85c, 1.4, 24);
+      pierLight.position.set(2.05, 4.0, pierLen - 0.8);
+      pierGroup.add(pierLight);
+      pierGroup.position.set(pierStartX, WATER_LEVEL, pierStartZ);
+      pierGroup.rotation.y = pierYaw;
+      worldGroup.add(pierGroup);
+      piratePierInfo = { x: pierStartX, z: pierStartZ, yaw: pierYaw, len: pierLen, halfW: pierWid * 0.5, deckY: WATER_LEVEL + 0.93 };
+
+      const houseOffsets = [[-18, -12, 0.4], [14, -18, -0.5], [22, 8, 1.2], [-8, 22, 2.3], [4, -4, 0.8]];
+      houseOffsets.forEach(([ox, oz, rot]) => {
+        const hx = pi.x + ox, hz = pi.z + oz;
+        const hy = Math.max(1.2, getIslandHeight(hx, hz));
+        const house = createStructureMesh('shelter', false, 2);
+        house.position.set(hx, hy, hz); house.rotation.y = rot;
+        worldGroup.add(house);
+        structures.push({ type: 'shelter', pirateHouse: true, level: 2, mesh: house, x: hx, z: hz, y: hy, rot, sid: 'pirate_h_' + ox + '_' + oz });
+      });
+      for (let i = 0; i < 24; i++) {
+        const a = rand() * Math.PI * 2, rad = 32 + rand() * 44;
+        const tx = pi.x + Math.cos(a) * rad, tz = pi.z + Math.sin(a) * rad;
+        const ty = getIslandHeight(tx, tz);
+        if (ty < 0.7) continue;
+        const tm = i % 4 === 0 ? createRock(tx, tz, ty, rand() > 0.5) : createPalmTree(tx, tz, ty);
+        worldGroup.add(tm);
+        resources.push({ kind: i % 4 === 0 ? 'rock' : 'palm', name: i % 4 === 0 ? 'Đá đảo hải tặc' : 'Cây dừa hải tặc', mesh: tm, x: tx, z: tz, y: ty, hp: 42, maxHp: 42, radius: 0.85 });
+      }
+      for (let i = 0; i < 6; i++) {
+        const a = rand() * Math.PI * 2, rad = 18 + rand() * 38;
+        const cx = pi.x + Math.cos(a) * rad, cz = pi.z + Math.sin(a) * rad;
+        const cy = getIslandHeight(cx, cz);
+        if (cy > 0.6) {
+          const cm = createCrate(cx, cz, cy); worldGroup.add(cm);
+          resources.push({ kind: 'crate', name: 'Thùng hải tặc', mesh: cm, x: cx, z: cz, y: cy, hp: 20, maxHp: 20, radius: 0.8, bonusGun: true });
+        }
+      }
+      for (let i = 0; i < 8; i++) {
+        const a = rand() * Math.PI * 2, rad = 10 + rand() * 36;
+        const px = pi.x + Math.cos(a) * rad, pz = pi.z + Math.sin(a) * rad;
+        const p = createPirate(px, pz, Math.random() < 0.3 ? 'shotgun' : Math.random() < 0.65 ? 'spear' : 'axe');
+        p.home = 'pirate';
+        creatures.push(p);
+      }
+    }
+
     // Extra crates around Main Island beaches
     for (let i = 0; i < 11; i++) {
       const a = rand() * Math.PI * 2, r = 86 + rand() * 36;
@@ -2848,6 +3376,18 @@
       resources.push({ kind: 'crate', name: 'Thùng gỗ trôi dạt', mesh, x, z, y, hp: 20, maxHp: 20, radius: 0.8, bonusGun: false });
     }
 
+    for (let i = 0; i < 3; i++) {
+      const a = rand() * Math.PI * 2, r = 18 + rand() * 58;
+      const px = Math.cos(a) * r, pz = Math.sin(a) * r;
+      if (getIslandHeight(px, pz) > 0.9) creatures.push(createPig(px, pz));
+    }
+    for (let i = 0; i < 4; i++) {
+      const a = rand() * Math.PI * 2, r = 16 + rand() * 54;
+      const cx = Math.cos(a) * r, cz = Math.sin(a) * r;
+      if (getIslandHeight(cx, cz) > 0.8) creatures.push(createChicken(cx, cz));
+    }
+    resources.forEach((r, idx) => { r.uid = 'r_' + idx; });
+    creatures.forEach((c, idx) => { if (!c.nid) c.nid = 'c_' + idx; });
     player.x = 6; player.z = 76;
     player.y = getIslandHeight(player.x, player.z) + player.height;
     player.vy = 0; player.yaw = 0.06; player.pitch = -0.04;
@@ -2893,9 +3433,9 @@
         const b = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), new THREE.MeshStandardMaterial({ color: 0xe63b52, flatShading: true }));
         b.position.set((i - 1) * 0.14, 0.2, (i % 2) * 0.1); g.add(b);
       }
-    } else if (id === 'rawMeat' || id === 'cookedMeat') {
-      const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.2, 0), new THREE.MeshStandardMaterial({ color: id === 'cookedMeat' ? 0xb05324 : 0xd64545, flatShading: true }));
-      m.scale.set(1.3, 0.65, 0.9); m.position.y = 0.22; g.add(m);
+    } else if (id === 'arrow') {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.45, 5), new THREE.MeshStandardMaterial({ color: 0xc29b57, flatShading: true }));
+      m.rotation.z = Math.PI / 2; m.position.y = 0.22; g.add(m);
     } else if (id === 'axe' || id === 'pickaxe') {
       const h = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.042, 0.85, 6), woodMat);
       h.rotation.z = Math.PI / 2; h.position.y = 0.24;
@@ -2932,16 +3472,25 @@
     return g;
   }
 
+  function spawnDroppedItemLocal(dropId, id, qty, dx, dy, dz) {
+    if (droppedItems.some(o => o.dropId === dropId)) return;
+    const mesh = createDroppedItemMesh(id);
+    mesh.position.set(dx, dy, dz);
+    worldGroup.add(mesh);
+    droppedItems.push({ dropId, id, qty, x: dx, y: dy, z: dz, mesh, spin: Math.random() * Math.PI * 2 });
+  }
+
   function dropItemToGround(id, qty) {
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
     const fl = Math.hypot(fwd.x, fwd.z) || 1;
     const dx = player.x + (fwd.x / fl) * 2.1 + (Math.random() - 0.5) * 0.4;
     const dz = player.z + (fwd.z / fl) * 2.1 + (Math.random() - 0.5) * 0.4;
     const dy = Math.max(WATER_LEVEL + 0.05, getIslandHeight(dx, dz));
-    const mesh = createDroppedItemMesh(id);
-    mesh.position.set(dx, dy, dz);
-    worldGroup.add(mesh);
-    droppedItems.push({ id, qty, x: dx, y: dy, z: dz, mesh, spin: Math.random() * Math.PI * 2 });
+    const dropId = makeNetId('drp');
+    if (onlineRoomId && fbReady) {
+      fbDb.ref(`rooms/${onlineRoomId}/drops/${dropId}`).set({ id, qty, x: Math.round(dx*100)/100, y: Math.round(dy*100)/100, z: Math.round(dz*100)/100 }).catch(() => {});
+    }
+    spawnDroppedItemLocal(dropId, id, qty, dx, dy, dz);
   }
 
   function addResource(key, qty) {
@@ -2954,7 +3503,7 @@
   }
 
   // --- HUD & Hotbar (Only shows OWNED/CRAFTED items; otherwise blank slot!) ---
-  const TOOL_MAX_DUR = { axe: 60, pickaxe: 65, spear: 50, shotgun: 45 };
+  const TOOL_MAX_DUR = { axe: 60, pickaxe: 65, spear: 50, shotgun: 45, bow: 55 };
   function damageTool(toolId, amt = 1) {
     if (!toolId || !TOOL_MAX_DUR[toolId] || !state.tools[toolId]) return;
     if (state.toolDur[toolId] === undefined) state.toolDur[toolId] = TOOL_MAX_DUR[toolId];
@@ -2984,18 +3533,17 @@
       const btn = document.createElement('div');
       let hasItem = false;
       let ico = '', lbl = '', cnt = '';
-      if (s.kind === 'hand') {
-        hasItem = true; ico = s.icon; lbl = s.label;
-      } else if (s.kind === 'tool') {
+      if (s.kind === 'tool') {
         if (state.tools[s.id]) {
           hasItem = true; ico = s.icon; lbl = s.label;
           if (s.id === 'shotgun') cnt = state.inv.ammo20;
+          if (s.id === 'bow') cnt = state.inv.arrow;
         }
       } else if (s.kind === 'food') {
-        const total = state.inv.cookedMeat + state.inv.coconut + state.inv.berry;
+        const total = state.inv.coconut + state.inv.berry;
         if (total > 0) {
           hasItem = true;
-          ico = state.inv.cookedMeat > 0 ? '🍗' : state.inv.coconut > 0 ? '🥥' : '🍓';
+          ico = state.inv.coconut > 0 ? '🥥' : '🍓';
           lbl = 'Ăn/Uống';
           cnt = total;
         }
@@ -3021,16 +3569,16 @@
   }
 
   function selectSlot(idx) {
+    if (state.carryingCarcass) { toast('Đang bưng xác! Nhấn [E] để thả xuống trước.'); return; }
+    idx = clamp(idx, 0, HOTBAR.length - 1);
     if (idx === 6 && state.selectedSlot === 6) {
       const order = ['campfire', 'shelter', 'fence', 'collector', 'chest', 'raft'].filter(k => state.builds[k] > 0);
       if (order.length > 1) HOTBAR[6].id = order[(order.indexOf(HOTBAR[6].id) + 1) % order.length];
     }
     state.selectedSlot = idx;
     const slot = HOTBAR[idx];
-    // Show bare hand if selected slot doesn't own the item yet!
-    const owned = slot.kind === 'hand'
-      || (slot.kind === 'tool' && state.tools[slot.id])
-      || (slot.kind === 'food' && (state.inv.cookedMeat + state.inv.coconut + state.inv.berry) > 0)
+    const owned = (slot.kind === 'tool' && state.tools[slot.id])
+      || (slot.kind === 'food' && (state.inv.coconut + state.inv.berry) > 0)
       || (slot.kind === 'build' && slot.id && state.builds[slot.id] > 0);
     if (owned) buildViewModelMesh(slot.kind, slot.id);
     else buildViewModelMesh('hand', null);
@@ -3067,7 +3615,7 @@
     $('inv-strip').innerHTML = Object.keys(RES_INFO)
       .map(k => `<span class="res-chip">${RES_INFO[k].icon} <b>${state.inv[k]}</b></span>`).join('');
 
-    const pCount = creatures.filter(c => c.kind === 'pirate').length;
+    const pCount = creatures.filter(c => c.kind === 'pirate' && c.home !== 'pirate' && !c.dying).length;
     const pp = $('pirate-pill');
     if (pCount > 0) { pp.classList.add('show'); pp.textContent = `🏴‍☠️ Băng hải tặc đang tuần tra: ${pCount} người`; }
     else if (pirateRaft && !pirateRaft.disembarked) { pp.classList.add('show'); pp.textContent = `🏴‍☠️ Bè hải tặc đang tiến vào đảo!`; }
@@ -3075,7 +3623,7 @@
 
     $('objective-pill').textContent = isNight && !state.nearFire
       ? '❄️ Đêm lạnh! Đứng gần Lửa trại đang cháy (nhớ tiếp gỗ E)!'
-      : `Vùng hiện tại: ${normDist < 1.15 ? island.name + ' (' + island.sub + ')' : 'Ngoài khơi — tìm Bè để di chuyển nhanh'}`;
+      : '';
   }
 
   // --- Crafting & Sail ---
@@ -3149,6 +3697,25 @@
   function findLookTarget(maxDist = 5.6, cone = 0.78) {
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
     let best = null, bestScore = 999;
+    if (onlineRoomId && fbReady) {
+      for (const [rid, rp] of Object.entries(remotePlayers)) {
+        if (!rp.downed) continue;
+        const dx = rp.x - player.x, dz = rp.z - player.z, dy = (rp.y - 1.1) - player.y;
+        const d = Math.hypot(dx, dy, dz);
+        if (d > 5.8) continue;
+        if ((dx * fwd.x + dy * fwd.y + dz * fwd.z) / Math.max(0.01, d) > cone - 0.1 && d < bestScore) {
+          bestScore = d; best = { cat: 'teammate', obj: rp, id: rid, dist: d };
+        }
+      }
+    }
+    for (const ca of carcasses) {
+      const dx = ca.x - player.x, dz = ca.z - player.z, dy = (ca.y + 0.35) - player.y;
+      const d = Math.hypot(dx, dy, dz);
+      if (d > maxDist) continue;
+      if ((dx * fwd.x + dy * fwd.y + dz * fwd.z) / Math.max(0.01, d) > cone - 0.08 && d < bestScore) {
+        bestScore = d; best = { cat: 'carcass', obj: ca, dist: d };
+      }
+    }
     // Dropped items on ground (prioritize for quick E pickup)
     for (const dItem of droppedItems) {
       const dx = dItem.x - player.x, dz = dItem.z - player.z, dy = (dItem.y + 0.28) - player.y;
@@ -3186,8 +3753,7 @@
   }
 
   function eatBestFood() {
-    if (state.inv.cookedMeat > 0) consumeSpecificFood('cookedMeat');
-    else if (state.inv.coconut > 0) consumeSpecificFood('coconut');
+    if (state.inv.coconut > 0) consumeSpecificFood('coconut');
     else if (state.inv.berry > 0) consumeSpecificFood('berry');
     else toast('Hết đồ ăn rồi!');
   }
@@ -3221,35 +3787,47 @@
     });
   }
 
-  function damageCreature(c, dmg, kbMult = 1.0) {
+  function damageCreature(c, dmg, kbMult = 1.0, fromNet = false) {
     if (c.dying) return;
+    if (onlineRoomId && fbReady && !isOnlineHost && !fromNet) {
+      if (c.nid) fbDb.ref(`rooms/${onlineRoomId}/hits`).push({ nid: c.nid, dmg, kb: kbMult }).catch(() => {});
+      spawnParticles(c.x, c.mesh.position.y + 0.7, c.z, 0xd9483b, 6, 3.8);
+      return;
+    }
     c.hp -= dmg;
-    if (c.aiState !== 'chase') { c.aiState = 'chase'; c.loseTimer = 0; }
+    if (c.passive) { c.fleeTimer = 3.5; }
+    else if (c.aiState !== 'chase') { c.aiState = 'chase'; c.loseTimer = 0; }
     spawnParticles(c.x, c.mesh.position.y + 0.7, c.z, c.kind === 'golem' ? 0xff7722 : c.kind === 'frost' ? 0x8ce2ff : c.kind === 'zombie' ? 0x5aa84f : 0xd9483b, 9, 4.5);
     const dx = c.x - player.x, dz = c.z - player.z, d = Math.hypot(dx, dz) || 1;
     c.x += (dx / d) * kbMult; c.z += (dz / d) * kbMult;
     if (c.hp <= 0) {
       startCreatureDeath(c);
       state.stats.slain++;
-      if (c.kind === 'crab' || c.kind === 'snake' || c.kind === 'bogger') addResource('rawMeat', c.kind === 'bogger' ? 3 : 1);
+      if (c.kind === 'pig' || c.kind === 'chicken') {
+        const cm = createCarcassMesh(c.kind, false);
+        const cy = getIslandHeight(c.x, c.z);
+        cm.position.set(c.x, cy, c.z);
+        worldGroup.add(cm);
+        carcasses.push({ kind: c.kind, x: c.x, y: cy, z: c.z, mesh: cm });
+        toast(c.kind === 'pig' ? '🐖 Xác heo rơi ra! Nhấn [E] để bưng về nướng.' : '🐔 Xác gà rơi ra! Nhấn [E] để bưng về nướng.');
+      }
       if (c.kind === 'bogger') addResource('leaf', 3);
       if (c.kind === 'golem') { addResource('stone', 4); addResource('flint', 3); }
-      if (c.kind === 'frost') { addResource('rawMeat', 2); addResource('ammo20', 2); }
-      if (c.kind === 'shark') { addResource('rawMeat', 2); addResource('wood', 1); }
-      if (c.kind === 'zombie') { addResource('rawMeat', 1); if (Math.random() < 0.45) addResource('ammo20', 1); else addResource('flint', 1); }
+      if (c.kind === 'frost') { addResource('ammo20', 1); addResource('flint', 1); }
+      if (c.kind === 'shark') { addResource('wood', 1); addResource('flint', 1); }
+      if (c.kind === 'zombie') { if (Math.random() < 0.35) addResource('ammo20', 1); else addResource('flint', 1); }
       if (c.kind === 'spirit') { addResource('flint', 2); state.warmth = clamp(state.warmth + 10, 0, 100); }
       if (c.kind === 'pirate') {
         addResource('wood', 1);
-        if (Math.random() < 0.7) addResource('ammo20', 2);
+        if (Math.random() < 0.55) addResource('ammo20', 1);
         else addResource('flint', 1);
         if (c.weapon === 'shotgun' && !state.tools.shotgun && Math.random() < 0.45) {
           if (gridAddItem('shotgun', 1, false) > 0) {
-            toast('🏴‍☠️ Cướp được SÚNG SĂN 20-GAUGE từ hải tặc!');
-            selectSlot(4);
+            toast('🏴‍☠️ Cướp được SÚNG LỤC Ổ XOAY từ hải tặc!');
+            selectSlot(3);
           }
         }
-        // Check if entire pirate band is wiped out!
-        if (!creatures.some(o => o.kind === 'pirate' && !o.dying)) {
+        if (c.home !== 'pirate' && !creatures.some(o => o.kind === 'pirate' && o.home !== 'pirate' && !o.dying)) {
           pirateBandActive = false;
           if (pirateRaft && pirateRaft.mesh) { worldGroup.remove(pirateRaft.mesh); pirateRaft = null; }
           pirateBandTimer = (1.0 + Math.random()) * DAY_DURATION; // Next band in 1-2 days
@@ -3259,10 +3837,38 @@
     }
   }
 
+  function fireBow(charge = 0.6) {
+    if ((state.inv.arrow || 0) <= 0) {
+      AudioFX.emptyClick();
+      toast('Hết mũi tên! Hãy chế tạo thêm (C).');
+      return;
+    }
+    const c = clamp(charge, 0.15, 1.0);
+    gridRemoveItem('arrow', 1);
+    state.actionCooldown = 0.36;
+    AudioFX.noise(0.09, 760 + c * 420, 0.14);
+    startVmAnim('thrust', 0.24);
+    damageTool('bow', 1);
+    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
+    const mesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.025, 0.025, 0.9, 5),
+      getSharedMat('arrowProj', () => new THREE.MeshBasicMaterial({ color: 0xd9b36c }))
+    );
+    mesh.rotation.x = Math.PI / 2;
+    const sx = player.x + fwd.x * 0.9, sy = player.y - 0.08 + fwd.y * 0.9, sz = player.z + fwd.z * 0.9;
+    mesh.position.set(sx, sy, sz);
+    mesh.lookAt(sx + fwd.x * 10, sy + fwd.y * 10, sz + fwd.z * 10);
+    scene.add(mesh);
+    const spd = lerp(18, 56, c);
+    const dmg = Math.round(lerp(20, 68, c));
+    projectiles.push({ mesh, isArrow: true, x: sx, y: sy, z: sz, vx: fwd.x * spd, vy: fwd.y * spd + lerp(3.4, 1.2, c), vz: fwd.z * spd, life: 3.4, dmg });
+    updateHotbar(); updateHUD();
+  }
+
   function fireShotgun() {
     if (state.inv.ammo20 <= 0) {
       AudioFX.emptyClick();
-      toast('Hết đạn 20-Gauge! Tìm trong thùng gỗ hoặc chế tạo (C).');
+      toast('Hết đạn! Tìm trong thùng gỗ để bổ sung.');
       return;
     }
     gridRemoveItem('ammo20', 1);
@@ -3311,12 +3917,17 @@
   }
 
   function performPrimaryAction() {
+    if (state.carryingCarcass) { toast('Đang bưng xác! Nhấn [E] để thả xuống trước.'); return; }
     if (state.mode !== 'playing' || state.actionCooldown > 0) return;
     AudioFX.init();
     const slot = HOTBAR[state.selectedSlot];
 
     if (slot.kind === 'tool' && slot.id === 'shotgun' && state.tools.shotgun) {
       fireShotgun();
+      return;
+    }
+    if (slot.kind === 'tool' && slot.id === 'bow' && state.tools.bow) {
+      fireBow();
       return;
     }
 
@@ -3335,13 +3946,20 @@
       const placeY = slot.id === 'raft' ? WATER_LEVEL + 0.04 : p.y;
       mesh.position.set(p.x, placeY, p.z); mesh.rotation.y = state.buildRotation;
       worldGroup.add(mesh);
-      const st = { type: slot.id, mesh, x: p.x, y: placeY, z: p.z, rot: state.buildRotation || 0, charge: 100, fuel: 100, items: slot.id === 'chest' ? [] : null };
+      const sid = makeNetId('str');
+      const st = { sid, type: slot.id, mesh, x: p.x, y: placeY, z: p.z, rot: state.buildRotation || 0, charge: 100, fuel: 100, items: slot.id === 'chest' ? [] : null };
       if (slot.id === 'campfire') {
         const light = new THREE.PointLight(0xff9636, 2.3, 24, 1.5);
         light.position.set(p.x, placeY + 1.5, p.z); scene.add(light);
         fireLights.push(light); st.light = light;
       }
       structures.push(st);
+      if (onlineRoomId && fbReady) {
+        fbDb.ref(`rooms/${onlineRoomId}/structures/${sid}`).set({
+          type: slot.id, x: Math.round(p.x*100)/100, y: Math.round(placeY*100)/100, z: Math.round(p.z*100)/100,
+          rot: Math.round((state.buildRotation || 0)*1000)/1000, fuel: 100, charge: 100
+        }).catch(() => {});
+      }
       gridRemoveItem(slot.id, 1); state.stats.built++; AudioFX.build();
       spawnParticles(p.x, placeY + 0.6, p.z, 0xf2c96d, 9, 4);
       toast(`Đã xây ${slot.id === 'campfire' ? 'Lửa trại (100% gỗ)' : slot.id === 'shelter' ? 'Túp lều lá' : slot.id === 'raft' ? 'Bè khám phá' : slot.id === 'collector' ? 'Hứng nước mưa' : 'Rào gỗ'}!`);
@@ -3356,7 +3974,12 @@
     if (target.cat === 'creature') {
       const dmg = activeTool === 'spear' ? 28 : activeTool === 'axe' ? 19 : activeTool === 'pickaxe' ? 15 : 10;
       AudioFX.hit();
-      damageCreature(target.obj, dmg, 1.1);
+      const kb = (target.obj.kind === 'golem' && activeTool === 'spear') ? 0 : 1.1;
+      damageCreature(target.obj, dmg, kb);
+      if (activeTool === 'axe') {
+        axeBloodHits++;
+        if (axeBloodHits >= 3) { axeBloodOpacity = 0.92; axeBloodTimer = 5.0; }
+      }
       if (activeTool !== 'hand') damageTool(activeTool, 1);
       updateHotbar(); updateHUD();
       return;
@@ -3367,6 +3990,7 @@
       if (r.kind === 'bush') {
         if (r.hasBerries) {
           r.hasBerries = false; r.regrow = 55;
+          if (onlineRoomId && fbReady && r.uid) fbDb.ref(`rooms/${onlineRoomId}/berries/${r.uid}`).set(false).catch(() => {});
           const b = r.mesh.getObjectByName('berries'); if (b) b.visible = false;
           AudioFX.rustle(); addResource('berry', 2); addResource('leaf', 1);
           spawnParticles(r.x, r.y + 0.6, r.z, 0xe63b52, 6, 3);
@@ -3381,6 +4005,7 @@
       if (activeTool !== 'hand') damageTool(activeTool, 1);
       r.mesh.rotation.z += (Math.random() - 0.5) * 0.14;
       if (r.hp <= 0) {
+        if (onlineRoomId && fbReady && r.uid) fbDb.ref(`rooms/${onlineRoomId}/removedRes/${r.uid}`).set(true).catch(() => {});
         worldGroup.remove(r.mesh); resources = resources.filter(o => o !== r);
         if (r.kind === 'palm') { addResource('wood', 3); addResource('leaf', 2); addResource('coconut', 2); }
         else if (r.kind === 'pine') { addResource('wood', 4); addResource('leaf', 2); }
@@ -3391,16 +4016,19 @@
           const gunChance = r.bonusGun ? 0.62 : 0.30;
           if (!state.tools.shotgun && Math.random() < gunChance) {
             if (gridAddItem('shotgun', 1, false) > 0) {
-              addResource('ammo20', 4);
-              toast('🎉 NHẶT ĐƯỢC SÚNG SĂN 20-GAUGE! (Phím 5)');
-              selectSlot(4);
+              addResource('ammo20', 2);
+              toast('🎉 NHẶT ĐƯỢC SÚNG LỤC Ổ XOAY! (Phím 4)');
+              selectSlot(3);
             } else {
-              addResource('ammo20', 3);
+              addResource('ammo20', 2);
             }
-          } else if (Math.random() < 0.72) {
-            addResource('ammo20', 2 + Math.floor(Math.random() * 3));
+          } else if (Math.random() < (r.bonusGun ? 0.18 : 0.12)) {
+            addResource('bandage', 1);
+            toast('🩹 Nhặt được 1 Băng gạc (cứu đồng đội online)!');
+          } else if (Math.random() < 0.65) {
+            addResource('ammo20', 1 + Math.floor(Math.random() * 2));
           } else {
-            addResource('rawMeat', 1);
+            addResource('arrow', 2);
           }
         }
         updateHotbar(); updateHUD();
@@ -3411,11 +4039,73 @@
   function performInteract() {
     if (state.mode !== 'playing') return;
     AudioFX.init();
+    const target = findLookTarget();
+    if (state.carryingCarcass) {
+      const caKind = state.carryingCarcass.kind;
+      if (target && target.cat === 'structure' && target.obj.type === 'campfire') {
+        const cf = target.obj;
+        if (cf.fuel <= 0) { toast('🔥 Lửa trại đã tắt! Thêm gỗ trước khi nướng.'); return; }
+        if (cf.roast) { toast('Lửa trại đang có thịt nướng rồi!'); return; }
+        const rMesh = createCarcassMesh(caKind, false);
+        rMesh.position.set(cf.x, cf.y + 0.55, cf.z);
+        worldGroup.add(rMesh);
+        cf.roast = { kind: caKind, mesh: rMesh, progress: 0, cooked: false, bitesLeft: 3 };
+        state.carryingCarcass = null;
+        startVmAnim('drop', 0.36);
+        selectSlot(state.selectedSlot);
+        AudioFX.build();
+        toast(caKind === 'pig' ? '🔥 Đã đặt Heo lên lửa trại! Chín sau 10 giây.' : '🔥 Đã đặt Gà lên lửa trại! Chín sau 10 giây.');
+        return;
+      }
+      const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+      const dx = player.x + fwd.x * 2.0, dz = player.z + fwd.z * 2.0;
+      const dy = getIslandHeight(dx, dz);
+      const cm = createCarcassMesh(caKind, false);
+      cm.position.set(dx, Math.max(WATER_LEVEL, dy), dz);
+      worldGroup.add(cm);
+      carcasses.push({ kind: caKind, x: dx, y: Math.max(WATER_LEVEL, dy), z: dz, mesh: cm });
+      state.carryingCarcass = null;
+      startVmAnim('drop', 0.34);
+      selectSlot(state.selectedSlot);
+      AudioFX.chop();
+      toast('Đã thả xác xuống đất.');
+      return;
+    }
     if (dist2D(player.x, player.z, POND_CENTER.x, POND_CENTER.z) < POND_CENTER.r + 3.5) {
       state.thirst = 100; AudioFX.drink(); toast('💧 Uống nước suối ngọt! (Khát 100%)'); updateHUD(); return;
     }
-    const target = findLookTarget();
     if (!target) return;
+    if (target.cat === 'teammate') {
+      const rp = target.obj;
+      if ((state.inv.bandage || 0) > 0) {
+        gridRemoveItem('bandage', 1);
+        fbDb.ref(`rooms/${onlineRoomId}/revives/${target.id}`).set({ by: localPlayerId, ts: firebase.database.ServerValue.TIMESTAMP }).catch(() => {});
+        AudioFX.craft();
+        toast(`🩹 Đã cứu ${rp.name || 'đồng đội'}!`);
+        updateHUD();
+        return;
+      }
+      if (state.carryingTeammate === target.id) {
+        state.carryingTeammate = null;
+        fbDb.ref(`rooms/${onlineRoomId}/carry/${target.id}`).remove().catch(() => {});
+        toast('Đã đặt đồng đội xuống.');
+      } else {
+        state.carryingTeammate = target.id;
+        toast(`🤝 Đang bưng ${rp.name || 'đồng đội'} (-20% tốc độ). [E] để thả.`);
+      }
+      return;
+    }
+    if (target.cat === 'carcass') {
+      const ca = target.obj;
+      worldGroup.remove(ca.mesh);
+      carcasses = carcasses.filter(o => o !== ca);
+      state.carryingCarcass = { kind: ca.kind };
+      buildViewModelMesh('carcass', ca.kind);
+      startVmAnim('pickup', 0.38);
+      AudioFX.craft();
+      toast(ca.kind === 'pig' ? '🐖 Đang bưng xác Heo (-20% tốc độ). Mang tới Lửa trại [E]!' : '🐔 Đang bưng xác Gà (-20% tốc độ). Mang tới Lửa trại [E]!');
+      return;
+    }
     if (target.cat === 'drop') {
       const dItem = target.obj;
       const m = ITEM_META[dItem.id];
@@ -3424,6 +4114,10 @@
         AudioFX.craft();
         dItem.qty -= added;
         toast(`Đã nhặt +${added} ${m.icon} ${m.name}`);
+        if (onlineRoomId && fbReady && dItem.dropId) {
+          if (dItem.qty <= 0) fbDb.ref(`rooms/${onlineRoomId}/drops/${dItem.dropId}`).remove().catch(() => {});
+          else fbDb.ref(`rooms/${onlineRoomId}/drops/${dItem.dropId}/qty`).set(dItem.qty).catch(() => {});
+        }
         if (dItem.qty <= 0) {
           worldGroup.remove(dItem.mesh);
           droppedItems = droppedItems.filter(o => o !== dItem);
@@ -3436,28 +4130,42 @@
     if (target.cat === 'structure') {
       const s = target.obj;
       if (s.type === 'campfire') {
-        if (s.fuel <= 0 || (s.fuel < 75 && state.inv.wood > 0 && state.inv.rawMeat === 0)) {
+        if (s.roast && s.roast.cooked) {
+          s.roast.bitesLeft--;
+          state.hunger = clamp(state.hunger + 38, 0, 100);
+          state.hp = clamp(state.hp + 15, 0, 100);
+          state.warmth = clamp(state.warmth + 10, 0, 100);
+          AudioFX.eat();
+          const rn = s.roast.kind === 'pig' ? 'Heo quay' : 'Gà quay';
+          if (s.roast.bitesLeft <= 0) {
+            worldGroup.remove(s.roast.mesh);
+            s.roast = null;
+            toast(`🍖 Đã ăn hết ${rn}! (+38 Đói, +15 Máu)`);
+          } else {
+            toast(`🍖 Ăn ${rn} (+38 Đói, +15 Máu) • Còn ${s.roast.bitesLeft}/3 phần`);
+          }
+          updateHUD(); return;
+        }
+        if (s.roast && !s.roast.cooked) {
+          toast(`🔥 Đang nướng (${Math.min(10, Math.round(s.roast.progress))}/10s)...`);
+          return;
+        }
+        if (s.fuel <= 0 || (s.fuel < 92 && state.inv.wood > 0)) {
           if (state.inv.wood > 0) {
-            gridRemoveItem('wood', 1);
-            s.fuel = clamp(s.fuel + 42, 0, 100);
+            gridRemoveItem('wood', 1); s.fuel = clamp(s.fuel + 42, 0, 100);
+            if (onlineRoomId && fbReady && s.sid) fbDb.ref(`rooms/${onlineRoomId}/structures/${s.sid}/fuel`).set(Math.round(s.fuel)).catch(() => {});
             AudioFX.build();
             toast(`🪵 Đã thêm gỗ vào lửa trại! (${Math.round(s.fuel)}%)`);
           } else {
             toast('Cần Gỗ để tiếp lửa trại!');
           }
-        } else if (state.inv.rawMeat > 0 && s.fuel > 0) {
-          gridRemoveItem('rawMeat', 1); gridAddItem('cookedMeat', 1, false); state.stats.crafted++; AudioFX.craft();
-          toast('🍗 Đã nướng 1 Thịt nướng trên lửa!');
-        } else if (s.fuel < 92 && state.inv.wood > 0) {
-          gridRemoveItem('wood', 1); s.fuel = clamp(s.fuel + 42, 0, 100);
-          AudioFX.build();
-          toast(`🪵 Đã thêm gỗ duy trì lửa (${Math.round(s.fuel)}%)`);
         } else if (s.fuel > 0) {
           state.warmth = clamp(state.warmth + 20, 0, 100);
           toast(`🔥 Sưởi ấm bên lửa (${Math.round(s.fuel)}%)`);
         }
         updateHotbar(); updateHUD();
       } else if (s.type === 'shelter') {
+        if (s.pirateHouse) { toast('🏴‍☠️ Đây là nhà của cướp biển, không thể ngủ ở đây!'); return; }
         if (state.sleeping) { wakeUpFromShelter(true); return; }
         const isNight = state.timeOfDay < 0.24 || state.timeOfDay > 0.74;
         if (isNight) {
@@ -3476,7 +4184,14 @@
       } else if (s.type === 'chest') {
         openChestModal(s);
       } else if (s.type === 'raft') {
-        openSailModal();
+        if (state.ridingRaft === s) {
+          state.ridingRaft = null;
+          toast('Đã rời khỏi bè.');
+        } else {
+          state.ridingRaft = s;
+          player.x = s.x; player.z = s.z;
+          toast('🛶 Đã lên bè! Dùng WASD / Joystick để lái, [E] để xuống.');
+        }
       }
     }
   }
@@ -3521,8 +4236,19 @@
     state.hp = 100; state.hunger = 100; state.thirst = 100; state.warmth = 100;
     state.stats = { gathered: 0, crafted: 0, built: 0, slain: 0, daysSurvived: 1, shotsFired: 0 };
     state.sleeping = false; state.sleepShelter = null; if ($('sleep-overlay')) $('sleep-overlay').classList.remove('active');
-    state.toolDur = { axe: 60, pickaxe: 65, spear: 50, shotgun: 45 };
+    state.toolDur = { axe: 60, pickaxe: 65, spear: 50, shotgun: 45, bow: 55 };
+    state.ridingRaft = null;
+    state.carryingCarcass = null;
+    state.carryingTeammate = null;
+    state.downed = false;
+    axeBloodHits = 0; axeBloodTimer = 0; axeBloodOpacity = 0;
+    bowCharging = false; bowCharge = 0;
+    if ($('downed-banner')) $('downed-banner').classList.remove('show');
+    if ($('bow-charge-wrap')) $('bow-charge-wrap').classList.remove('show');
+    state.poisonTimer = 0; state.slowTimer = 0;
     initStarterGrid();
+    carcasses.forEach(ca => worldGroup.remove(ca.mesh)); carcasses = [];
+    piratePierInfo = null;
     pirateBandActive = false;
     pirateBandTimer = (0.85 + Math.random() * 0.75) * DAY_DURATION; // First pirate band in ~1 day
     if (pirateRaft && pirateRaft.mesh) { worldGroup.remove(pirateRaft.mesh); pirateRaft = null; }
@@ -3561,7 +4287,29 @@
     if (state.mode === 'playing' && (e.code === 'KeyI' || e.code === 'KeyB')) { toggleInv(); return; }
     if (state.mode !== 'playing') return;
     if (e.code === 'KeyC') toggleCraft();
-    else if (e.code === 'KeyE') { if (state.sleeping) wakeUpFromShelter(true); else performInteract(); }
+    else if (e.code === 'KeyU') {
+      const t = findLookTarget();
+      if (t && t.cat === 'structure' && t.obj.type === 'shelter') {
+        const s = t.obj; if (s.pirateHouse) { toast('Không thể nâng cấp nhà cướp biển!'); return; }
+        const lv = s.level || 1;
+        if (lv >= 3) { toast('Túp lều đã đạt cấp tối đa (Cấp 3)!'); return; }
+        const cost = SHELTER_COSTS[lv + 1];
+        if (!Object.entries(cost).every(([k, v]) => (state.inv[k] || 0) >= v)) {
+          toast('Thiếu nguyên liệu nâng cấp: ' + Object.entries(cost).map(([k, v]) => `${v} ${RES_INFO[k].name}`).join(', '));
+          return;
+        }
+        Object.entries(cost).forEach(([k, v]) => gridRemoveItem(k, v));
+        s.level = lv + 1;
+        worldGroup.remove(s.mesh);
+        s.mesh = createStructureMesh('shelter', false, s.level);
+        s.mesh.position.set(s.x, s.y, s.z); s.mesh.rotation.y = s.rot || 0;
+        worldGroup.add(s.mesh);
+        AudioFX.build();
+        toast(`⛺ Đã nâng cấp Túp lều lên Cấp ${s.level}!`);
+        updateHotbar(); updateHUD();
+      }
+    }
+    else if (e.code === 'KeyE') { if (state.ridingRaft) { state.ridingRaft = null; toast('Đã rời khỏi bè.'); } else if (state.sleeping) wakeUpFromShelter(true); else performInteract(); }
     else if (e.code === 'Escape' && state.sleeping) { wakeUpFromShelter(true); return; }
     else if (e.code === 'KeyF') performPrimaryAction();
     else if (e.code === 'KeyR') { state.buildRotation += Math.PI / 8; toast('Đã xoay hướng công trình'); }
@@ -3574,11 +4322,18 @@
     if (state.mode !== 'playing') return;
     AudioFX.init();
     if (e.button === 0) {
+      const slot = HOTBAR[state.selectedSlot];
+      if (!state.downed && slot && slot.id === 'bow' && state.tools.bow && !state.carryingCarcass) {
+        if (document.pointerLockElement === canvas) { bowCharging = true; bowCharge = 0; return; }
+      }
       if (document.pointerLockElement === canvas) performPrimaryAction();
       else { isDragging = true; lastDragX = e.clientX; lastDragY = e.clientY; try { canvas.requestPointerLock && canvas.requestPointerLock(); } catch (_) {} }
     }
   });
-  window.addEventListener('mouseup', (e) => { if (isDragging && e.button === 0) isDragging = false; });
+  window.addEventListener('mouseup', (e) => {
+    if (e.button === 0 && bowCharging) { bowCharging = false; if ($('bow-charge-wrap')) $('bow-charge-wrap').classList.remove('show'); fireBow(bowCharge); bowCharge = 0; }
+    if (isDragging && e.button === 0) isDragging = false;
+  });
   window.addEventListener('mousemove', (e) => {
     if (state.mode !== 'playing') return;
     let dx = 0, dy = 0;
@@ -3593,13 +4348,98 @@
   canvas.addEventListener('touchstart', (e) => { if (state.mode !== 'playing') return; AudioFX.init(); const t = e.changedTouches[0]; if (t.clientX > window.innerWidth * 0.35) { touchLookId = t.identifier; tlx = t.clientX; tly = t.clientY; } }, { passive: true });
   canvas.addEventListener('touchmove', (e) => { if (state.mode !== 'playing' || touchLookId === null) return; for (const t of e.changedTouches) { if (t.identifier === touchLookId) { player.yaw -= (t.clientX - tlx) * 0.006; player.pitch = clamp(player.pitch - (t.clientY - tly) * 0.005, -1.3, 1.3); tlx = t.clientX; tly = t.clientY; } } }, { passive: true });
   canvas.addEventListener('touchend', () => { touchLookId = null; });
-  document.querySelectorAll('.dpad button').forEach(b => {
-    const dir = b.dataset.move;
-    const set = (v) => (e) => { e.preventDefault(); touchMove[dir] = v; };
-    b.addEventListener('touchstart', set(true), { passive: false }); b.addEventListener('touchend', set(false));
-    b.addEventListener('mousedown', set(true)); b.addEventListener('mouseup', set(false)); b.addEventListener('mouseleave', set(false));
-  });
-  $('t-action').addEventListener('click', performPrimaryAction);
+  // Analog Virtual Joystick (touch + mouse)
+  const joyVec = { x: 0, y: 0 };
+  let joyId = null, joyMouse = false;
+  const joyBase = $('joy-base'), joyKnob = $('joy-knob');
+  function updateJoy(clientX, clientY) {
+    if (!joyBase || !joyKnob) return;
+    const rect = joyBase.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+    const maxR = rect.width * 0.38;
+    let dx = clientX - cx, dy = clientY - cy;
+    const d = Math.hypot(dx, dy);
+    if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+    joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    const nx = dx / maxR, ny = dy / maxR;
+    joyVec.x = Math.abs(nx) < 0.12 ? 0 : nx;
+    joyVec.y = Math.abs(ny) < 0.12 ? 0 : -ny;
+  }
+  function resetJoy() {
+    joyId = null; joyMouse = false;
+    joyVec.x = 0; joyVec.y = 0;
+    if (joyKnob) joyKnob.style.transform = 'translate(0px, 0px)';
+  }
+  if (joyBase) {
+    joyBase.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const t = e.changedTouches[0];
+      joyId = t.identifier;
+      updateJoy(t.clientX, t.clientY);
+    }, { passive: false });
+    joyBase.addEventListener('touchmove', (e) => {
+      if (joyId === null) return;
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyId) { e.preventDefault(); updateJoy(t.clientX, t.clientY); break; }
+      }
+    }, { passive: false });
+    joyBase.addEventListener('touchend', (e) => {
+      for (const t of e.changedTouches) { if (t.identifier === joyId) resetJoy(); }
+    });
+    joyBase.addEventListener('touchcancel', resetJoy);
+    joyBase.addEventListener('mousedown', (e) => { e.preventDefault(); joyMouse = true; updateJoy(e.clientX, e.clientY); });
+    window.addEventListener('mousemove', (e) => { if (joyMouse) updateJoy(e.clientX, e.clientY); });
+    window.addEventListener('mouseup', () => { if (joyMouse) resetJoy(); });
+  }
+
+  // Large Hold-and-Drag Attack / Action Button (hold repeats action + drag rotates camera!)
+  let actHeld = false, actTouchId = null, actLx = 0, actLy = 0, actMouse = false;
+  const actBtn = $('t-action');
+  if (actBtn) {
+    actBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault(); AudioFX.init();
+      const t = e.changedTouches[0];
+      actTouchId = t.identifier; actLx = t.clientX; actLy = t.clientY;
+      actHeld = true; actBtn.classList.add('held');
+      const sl = HOTBAR[state.selectedSlot];
+      if (sl && sl.id === 'bow' && state.tools.bow && !state.carryingCarcass && !state.downed) { bowCharging = true; bowCharge = 0; }
+      else performPrimaryAction();
+    }, { passive: false });
+    actBtn.addEventListener('touchmove', (e) => {
+      if (actTouchId === null) return;
+      for (const t of e.changedTouches) {
+        if (t.identifier === actTouchId) {
+          e.preventDefault();
+          player.yaw -= (t.clientX - actLx) * 0.0072;
+          player.pitch = clamp(player.pitch - (t.clientY - actLy) * 0.0062, -1.35, 1.35);
+          actLx = t.clientX; actLy = t.clientY;
+          break;
+        }
+      }
+    }, { passive: false });
+    const endActTouch = (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === actTouchId) { actTouchId = null; actHeld = false; actBtn.classList.remove('held'); if (bowCharging) { bowCharging = false; if ($('bow-charge-wrap')) $('bow-charge-wrap').classList.remove('show'); fireBow(bowCharge); bowCharge = 0; } }
+      }
+    };
+    actBtn.addEventListener('touchend', endActTouch);
+    actBtn.addEventListener('touchcancel', () => { actTouchId = null; actHeld = false; actBtn.classList.remove('held'); });
+    actBtn.addEventListener('mousedown', (e) => {
+      e.preventDefault(); AudioFX.init();
+      actMouse = true; actLx = e.clientX; actLy = e.clientY;
+      actHeld = true; actBtn.classList.add('held');
+      performPrimaryAction();
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!actMouse) return;
+      player.yaw -= (e.clientX - actLx) * 0.006;
+      player.pitch = clamp(player.pitch - (e.clientY - actLy) * 0.005, -1.35, 1.35);
+      actLx = e.clientX; actLy = e.clientY;
+    });
+    window.addEventListener('mouseup', () => {
+      if (actMouse) { actMouse = false; actHeld = false; actBtn.classList.remove('held'); }
+    });
+  }
   $('t-interact').addEventListener('click', performInteract);
   $('t-jump').addEventListener('click', () => { if (player.onGround) { player.vy = 6.9; player.onGround = false; AudioFX.jump(); } });
   $('t-rot').addEventListener('click', () => { state.buildRotation += Math.PI / 8; });
@@ -3608,13 +4448,13 @@
     state.retroPix = !state.retroPix;
     canvas.classList.toggle('retro-pix', state.retroPix);
     $('scanlines').classList.toggle('off', !state.retroPix);
-    $('btn-retro').textContent = `PIX: ${state.retroPix ? 'BẬT' : 'TẮT'}`;
-    $('btn-retro-title').textContent = `RETRO PIX: ${state.retroPix ? 'BẬT' : 'TẮT'}`;
+    if ($('btn-retro')) $('btn-retro').textContent = `PIX: ${state.retroPix ? 'BẬT' : 'TẮT'}`;
+    if ($('btn-retro-title')) $('btn-retro-title').textContent = state.retroPix ? (state.lang === 'en' ? 'ON' : 'BẬT') : (state.lang === 'en' ? 'OFF' : 'TẮT');
     resize();
   }
   function toggleMute() {
     AudioFX.init(); AudioFX.setMuted(!AudioFX.muted);
-    $('btn-mute').textContent = AudioFX.muted ? '🔇' : '🔊';
+    if ($('btn-mute')) $('btn-mute').textContent = AudioFX.muted ? '🔇' : '🔊';
     if ($('btn-opt-music')) $('btn-opt-music').textContent = AudioFX.muted ? (state.lang === 'en' ? 'OFF' : 'TẮT') : (state.lang === 'en' ? 'ON' : 'BẬT');
   }
   $('btn-start').addEventListener('click', () => { AudioFX.init(); resetGame(); });
@@ -3752,11 +4592,20 @@
     state.playerName = e.target.value.trim().slice(0, 16) || 'Robinson';
     $('cp-name-prev').textContent = state.playerName.toUpperCase();
   });
-  $('btn-retro').addEventListener('click', toggleRetro);
-  $('btn-retro-title').addEventListener('click', toggleRetro);
-  $('btn-mute').addEventListener('click', toggleMute);
+  if ($('btn-retro')) $('btn-retro').addEventListener('click', toggleRetro);
+  if ($('btn-retro-title')) $('btn-retro-title').addEventListener('click', toggleRetro);
+  if ($('btn-mute')) $('btn-mute').addEventListener('click', toggleMute);
   if ($('btn-mute-title')) $('btn-mute-title').addEventListener('click', toggleMute);
-  $('btn-touch').addEventListener('click', () => $('touch-ui').classList.toggle('show'));
+  if ($('btn-touch')) $('btn-touch').addEventListener('click', () => $('touch-ui').classList.toggle('show'));
+  if ($('btn-fullscreen')) {
+    $('btn-fullscreen').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        (document.documentElement.requestFullscreen && document.documentElement.requestFullscreen()).catch(() => {});
+      } else {
+        (document.exitFullscreen && document.exitFullscreen()).catch(() => {});
+      }
+    });
+  }
   if ('ontouchstart' in window || window.innerWidth < 680) $('touch-ui').classList.add('show');
 
   function resize() {
@@ -3784,6 +4633,7 @@
           if (island.id === 'volcano') { r = 112; g = 64; b = 48; }
           else if (island.id === 'swamp') { r = 74; g = 110; b = 52; }
           else if (island.id === 'frost') { r = 185; g = 222; b = 240; }
+          else if (island.id === 'pirate') { r = 188; g = 158; b = 96; }
           else if (dist2D(wx, wz, POND_CENTER.x, POND_CENTER.z) < POND_CENTER.r) { r = 65; g = 205; b = 240; }
           else if (y > 10) { r = 128; g = 124; b = 118; }
           else if (y > 2.2) { r = 68; g = 148; b = 62; }
@@ -3823,6 +4673,19 @@
 
   // --- Main Loop ---
   let lastT = performance.now(), hudTimer = 0, spiritSpawnTimer = 12, zombieSpawnTimer = 6, zombieNightAnnouncedDay = -1;
+  const projectiles = [];
+  function spawnLavaBall(x, y, z, tx, ty, tz, dmg) {
+    const mesh = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.32, 0),
+      getSharedMat('lavaBall', () => new THREE.MeshBasicMaterial({ color: 0xff6a1a }))
+    );
+    mesh.position.set(x, y, z);
+    scene.add(mesh);
+    const dx = tx - x, dy = ty - y, dz = tz - z;
+    const len = Math.hypot(dx, dy, dz) || 1;
+    const spd = 17.5;
+    projectiles.push({ mesh, x, y, z, vx: (dx / len) * spd, vy: (dy / len) * spd + 1.4, vz: (dz / len) * spd, life: 2.2, dmg });
+  }
 
   function updateDayNight(dt, t) {
     if (state.mode === 'playing') {
@@ -3831,6 +4694,21 @@
       state.timeOfDay += (dt * timeMult) / DAY_DURATION;
       if (state.timeOfDay >= 1) {
         state.timeOfDay -= 1; state.day++; state.stats.daysSurvived = state.day; saveBestDay(state.day);
+        const pi = ISLANDS.find(i => i.id === 'pirate');
+        if (pi) {
+          let pop = creatures.filter(c => c.kind === 'pirate' && c.home === 'pirate' && !c.dying).length;
+          const addN = Math.min(2, 15 - pop);
+          for (let k = 0; k < addN; k++) {
+            const a = rand() * Math.PI * 2, rad = 12 + rand() * 34;
+            const p = createPirate(pi.x + Math.cos(a) * rad, pi.z + Math.sin(a) * rad, Math.random() < 0.3 ? 'shotgun' : Math.random() < 0.65 ? 'spear' : 'axe');
+            p.home = 'pirate';
+            creatures.push(p);
+            pop++;
+          }
+          if (pop >= 15 && Math.random() < 0.05) {
+            spawnPirateBand(true);
+          }
+        }
         if (!state.sleeping) toast(`☀️ Bình minh Ngày ${state.day}!`);
       }
       if (state.sleeping) {
@@ -3916,6 +4794,46 @@
       dItem.mesh.position.y = dItem.y + Math.sin(t * 2.8 + dItem.x) * 0.05;
     }
 
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const pr = projectiles[i];
+      pr.life -= dt;
+      pr.vy -= 4.2 * dt;
+      pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.z += pr.vz * dt;
+      pr.mesh.position.set(pr.x, pr.y, pr.z);
+      pr.mesh.rotation.x += dt * 7; pr.mesh.rotation.y += dt * 5;
+      if (Math.random() < 0.45) spawnParticles(pr.x, pr.y, pr.z, 0xff922b, 1, 1.4);
+      const hitGround = pr.y < getIslandHeight(pr.x, pr.z) + 0.15;
+      if (pr.isArrow) {
+        let hitC = null;
+        for (const c of creatures) {
+          if (c.dying) continue;
+          if (Math.hypot(pr.x - c.x, pr.y - (c.mesh.position.y + 1.0), pr.z - c.z) < c.radius + 0.75) { hitC = c; break; }
+        }
+        if (hitC) {
+          AudioFX.hit();
+          damageCreature(hitC, pr.dmg, hitC.kind === 'golem' ? 0 : 0.7);
+          toast(`🏹 Trúng ${hitC.name} (-${pr.dmg} HP)`);
+          scene.remove(pr.mesh); projectiles.splice(i, 1);
+          continue;
+        }
+        if (hitGround || pr.life <= 0) { scene.remove(pr.mesh); projectiles.splice(i, 1); }
+        continue;
+      }
+      const hitPlayer = Math.hypot(pr.x - player.x, pr.y - (player.y - 0.5), pr.z - player.z) < 1.35;
+      if (hitPlayer) {
+        state.hp = Math.max(0, state.hp - pr.dmg);
+        state.hurtTimer = 0.4;
+        state.warmth = clamp(state.warmth + 8, 0, 100);
+        AudioFX.hit();
+        spawnParticles(pr.x, pr.y, pr.z, 0xff5a1f, 8, 4.5);
+        toast(`🔥 Quái Lava phun dung nham trúng bạn! (-${pr.dmg} Máu)`);
+        scene.remove(pr.mesh); projectiles.splice(i, 1);
+      } else if (hitGround || pr.life <= 0) {
+        spawnParticles(pr.x, pr.y, pr.z, 0xff6b22, 6, 3.2);
+        scene.remove(pr.mesh); projectiles.splice(i, 1);
+      }
+    }
+
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i]; p.life -= dt;
       if (p.life <= 0) { scene.remove(p.mesh); particles.splice(i, 1); continue; }
@@ -3948,18 +4866,49 @@
       if (keys['ArrowDown']) player.pitch = clamp(player.pitch - dt * 1.5, -1.3, 1.3);
 
       let fwd = 0, side = 0;
+      if (actHeld && state.actionCooldown <= 0) performPrimaryAction();
       if (keys['KeyW'] || touchMove.f) fwd += 1;
       if (keys['KeyS'] || touchMove.b) fwd -= 1;
       if (keys['KeyA'] || touchMove.l) side -= 1;
       if (keys['KeyD'] || touchMove.r) side += 1;
+      if (Math.abs(joyVec.y) > 0) fwd += joyVec.y;
+      if (Math.abs(joyVec.x) > 0) side += joyVec.x;
       const moving = fwd !== 0 || side !== 0;
       const sprinting = keys['ShiftLeft'] || keys['ShiftRight'];
-      let spd = player.speed * (sprinting ? player.sprintMult : 1);
+      let spd = player.speed * (sprinting ? player.sprintMult : 1) * ((state.carryingCarcass || state.carryingTeammate) ? 0.8 : 1.0) * (state.downed ? 0.22 : 1.0);
       const groundNow = getIslandHeight(player.x, player.z);
       const inWater = groundNow < WATER_LEVEL - 0.15;
       if (inWater) spd *= 0.65;
+      if (state.slowTimer > 0) { state.slowTimer = Math.max(0, state.slowTimer - dt); spd *= 0.56; }
+      if (state.poisonTimer > 0) {
+        const prevP = Math.ceil(state.poisonTimer);
+        state.poisonTimer = Math.max(0, state.poisonTimer - dt);
+        if (Math.ceil(state.poisonTimer) < prevP) {
+          state.hp = Math.max(0, state.hp - 3);
+          state.hurtTimer = Math.max(state.hurtTimer, 0.16);
+          toast('☠️ Độc rắn phát tác! (-3 Máu)');
+        }
+      }
 
-      if (moving && !state.sleeping) {
+      if (state.ridingRaft) {
+        const rf = state.ridingRaft;
+        if (moving) {
+          const len = Math.hypot(fwd, side) || 1;
+          const fn = fwd / len, sn = side / len;
+          const sinY = Math.sin(player.yaw), cosY = Math.cos(player.yaw);
+          const vx = (-sinY * fn + cosY * sn) * 14.5 * dt;
+          const vz = (-cosY * fn - sinY * sn) * 14.5 * dt;
+          const nx = clamp(rf.x + vx, -560, 560), nz = clamp(rf.z + vz, -560, 560);
+          if (getIslandHeight(nx, nz) < 0.45) {
+            rf.x = nx; rf.z = nz;
+            rf.rot = Math.atan2(vx, vz);
+            rf.mesh.rotation.y = rf.rot;
+          }
+        }
+        rf.mesh.position.set(rf.x, WATER_LEVEL + 0.06 + Math.sin(t * 2.2) * 0.08, rf.z);
+        player.x = rf.x; player.z = rf.z;
+        player.y = WATER_LEVEL + player.height + 0.35;
+      } else if (moving && !state.sleeping) {
         const len = Math.hypot(fwd, side); fwd /= len; side /= len;
         const sinY = Math.sin(player.yaw), cosY = Math.cos(player.yaw);
         const nx = clamp(player.x + (-sinY * fwd + cosY * side) * spd * dt, -560, 560);
@@ -3974,10 +4923,18 @@
               const cosR = Math.cos(-(s.rot || 0)), sinR = Math.sin(-(s.rot || 0));
               const lx = (nx - s.x) * cosR - (nz - s.z) * sinR;
               const lz = (nx - s.x) * sinR + (nz - s.z) * cosR;
-              const hitBack = Math.abs(lx) < 1.92 && lz < -1.02 && lz > -1.85;
-              const hitLeft = lx < -1.24 && lx > -2.02 && lz > -1.82 && lz < 1.56;
-              const hitRight = lx > 1.24 && lx < 2.02 && lz > -1.82 && lz < 1.56;
-              if (hitBack || hitLeft || hitRight) { blocked = true; break; }
+              const sc = (s.level || 1) >= 2 ? 1.22 : 1.0;
+              const ux = lx / sc, uz = lz / sc;
+              const hitBack = Math.abs(ux) < 1.92 && uz < -1.02 && uz > -1.85;
+              const hitLeft = ux < -1.24 && ux > -2.02 && uz > -1.82 && uz < 1.56;
+              const hitRight = ux > 1.24 && ux < 2.02 && uz > -1.82 && uz < 1.56;
+              let hitWing = false;
+              if ((s.level || 1) >= 3) {
+                const wingBack = ux > 1.4 && ux < 3.7 && uz < -1.0 && uz > -1.6;
+                const wingOuter = ux > 3.28 && ux < 3.9 && uz > -1.45 && uz < 1.25;
+                hitWing = wingBack || wingOuter;
+              }
+              if (hitBack || hitLeft || hitRight || hitWing) { blocked = true; break; }
             } else if (s.type === 'chest' && dist2D(nx, nz, s.x, s.z) < 1.05) {
               blocked = true; break;
             } else if (s.type === 'fence' && dist2D(nx, nz, s.x, s.z) < 1.25) {
@@ -3989,7 +4946,15 @@
         player.bob += dt * (sprinting ? 12.5 : 8.8);
       }
 
-      const gy = Math.max(WATER_LEVEL - 0.4, getIslandHeight(player.x, player.z));
+      let gy = Math.max(WATER_LEVEL - 0.4, getIslandHeight(player.x, player.z));
+      if (piratePierInfo) {
+        const cp = Math.cos(-piratePierInfo.yaw), sp = Math.sin(-piratePierInfo.yaw);
+        const lx = (player.x - piratePierInfo.x) * cp - (player.z - piratePierInfo.z) * sp;
+        const lz = (player.x - piratePierInfo.x) * sp + (player.z - piratePierInfo.z) * cp;
+        if (Math.abs(lx) <= piratePierInfo.halfW + 0.15 && lz >= -0.4 && lz <= piratePierInfo.len + 0.4) {
+          gy = Math.max(gy, piratePierInfo.deckY);
+        }
+      }
       if (keys['Space'] && player.onGround) { player.vy = 6.9; player.onGround = false; AudioFX.jump(); }
       player.vy -= 18.0 * dt; player.y += player.vy * dt;
       if (player.y <= gy + player.height) { player.y = gy + player.height; player.vy = 0; player.onGround = true; }
@@ -4004,6 +4969,13 @@
         const cz = sh.z - lx * sinR + lz * cosR;
         camera.position.set(cx, sh.y + 1.08 + Math.sin(t * 0.9) * 0.03, cz);
         camera.rotation.set(0.08 + Math.sin(t * 0.5) * 0.02, sr + Math.PI, 0, 'YXZ');
+      } else if (state.ridingRaft) {
+        const rf = state.ridingRaft;
+        const camOffF = 2.25;
+        const cx = player.x + Math.sin(rf.rot || 0) * camOffF;
+        const cz = player.z + Math.cos(rf.rot || 0) * camOffF;
+        camera.position.set(cx, player.y + 0.55, cz);
+        camera.rotation.set(clamp(player.pitch + state.recoilPitch, -1.42, 1.42), player.yaw, 0, 'YXZ');
       } else {
         const shakeX = (Math.random() - 0.5) * state.recoilShake * 0.08;
         const shakeY = (Math.random() - 0.5) * state.recoilShake * 0.08;
@@ -4043,6 +5015,12 @@
           if (p < 0.22) { const k = p / 0.22; oz = 0.14 * k; oy = -0.03 * k; }
           else if (p < 0.42) { const k = (p - 0.22) / 0.2; oz = lerp(0.14, -0.34, k); ox = lerp(0, -0.06, k); }
           else { const k = (p - 0.42) / 0.58; oz = lerp(-0.34, 0, k * k); ox = lerp(-0.06, 0, k); }
+        } else if (vmAnim.type === 'pickup') {
+          const e = Math.sin(p * Math.PI);
+          oy = -0.26 * (1 - e); oz = -0.18 * (1 - p); rx = 0.35 * e;
+        } else if (vmAnim.type === 'drop') {
+          const e = Math.sin(p * Math.PI);
+          oy = -0.28 * e; oz = -0.22 * p; rx = -0.35 * e;
         } else if (vmAnim.type === 'shotgun') {
           // Explosive kick back + muzzle snap UP + weighted break/settle recovery
           if (p < 0.12) {
@@ -4081,7 +5059,20 @@
 
       if (state.hunger <= 0 || state.thirst <= 0 || state.warmth <= 0) state.hp -= dt * 3.8;
       else if (state.hunger > 75 && state.thirst > 75 && state.warmth > 50) state.hp = clamp(state.hp + dt * 0.9, 0, 100);
-      if (state.hp <= 0) { state.hp = 0; showDeathScreen(); }
+      if (state.hp <= 0) {
+        state.hp = 0;
+        if (onlineRoomId && fbReady) {
+          if (!state.downed) {
+            state.downed = true;
+            state.carryingCarcass = null;
+            state.carryingTeammate = null;
+            if ($('downed-banner')) $('downed-banner').classList.add('show');
+            toast('🩸 Bạn đang gục! Chờ đồng đội cứu bằng Băng gạc.');
+          }
+        } else {
+          showDeathScreen();
+        }
+      }
 
       resources.forEach(r => {
         if (r.kind === 'bush' && !r.hasBerries) {
@@ -4091,7 +5082,25 @@
       });
 
       // Pirate Band Spawner (every 1-2 days, strictly 1 band at a time on Main Island)
-      const alivePirates = creatures.some(c => c.kind === 'pirate' && !c.dying);
+      for (let ri = pirateRaids.length - 1; ri >= 0; ri--) {
+        const pr = pirateRaids[ri];
+        if (pr.disembarked) continue;
+        const dx = pr.targetX - pr.x, dz = pr.targetZ - pr.z, d = Math.hypot(dx, dz);
+        if (d > 2.2) {
+          pr.x += (dx / d) * 8.2 * dt; pr.z += (dz / d) * 8.2 * dt;
+          pr.mesh.position.set(pr.x, WATER_LEVEL + 0.08 + Math.sin(t * 2) * 0.12, pr.z);
+        } else {
+          pr.disembarked = true;
+          for (let i = 0; i < pr.bandCount; i++) {
+            const ang = rand() * Math.PI * 2;
+            const p = createPirate(pr.landX + Math.cos(ang) * (2 + rand() * 5), pr.landZ + Math.sin(ang) * (2 + rand() * 5), Math.random() < 0.28 ? 'shotgun' : Math.random() < 0.64 ? 'spear' : 'axe');
+            p.home = 'raid';
+            creatures.push(p);
+          }
+          toast(`🏴‍☠️ ${pr.bandCount} hải tặc đã đổ bộ lên Đảo Chính!`);
+        }
+      }
+      const alivePirates = creatures.some(c => c.kind === 'pirate' && c.home !== 'pirate' && !c.dying);
       if (!alivePirates && !pirateBandActive) {
         pirateBandTimer -= dt;
         if (pirateBandTimer <= 0) {
@@ -4177,11 +5186,53 @@
           }
           continue;
         }
+        if (onlineRoomId && !isOnlineHost && c.netX !== undefined) {
+          c.x = lerp(c.x, c.netX, Math.min(1, dt * 8));
+          c.z = lerp(c.z, c.netZ, Math.min(1, dt * 8));
+          c.facing = lerp(c.facing, c.netF || 0, Math.min(1, dt * 8));
+          c.mesh.rotation.y = c.facing;
+          const gyC = getIslandHeight(c.x, c.z);
+          if (c.kind === 'shark') {
+            c.mesh.position.set(c.x, WATER_LEVEL - 0.30 + Math.sin(t * 2.2 + c.x) * 0.08, c.z);
+            if (c.tail) c.tail.rotation.y = Math.sin(t * (c.aiState === 'chase' ? 14 : 6) + c.x) * 0.42;
+          } else {
+            c.mesh.position.set(c.x, c.kind === 'spirit' ? gyC + Math.sin(t * 4 + c.x) * 0.25 : gyC, c.z);
+          }
+          if (c.qMark) c.qMark.visible = c.aiState === 'alert';
+          if (c.eMark) c.eMark.visible = c.aiState === 'chase';
+          continue;
+        }
         c.atkCooldown = Math.max(0, c.atkCooldown - dt);
         const dxP = player.x - c.x, dzP = player.z - c.z;
         const dToP = Math.hypot(dxP, dzP) || 0.001;
         const dirX = dxP / dToP, dirZ = dzP / dToP;
         const dotFwd = Math.sin(c.facing) * dirX + Math.cos(c.facing) * dirZ;
+        if (c.passive) {
+          c.fleeTimer = Math.max(0, (c.fleeTimer || 0) - dt);
+          if (c.fleeTimer > 0) {
+            const fdx = c.x - player.x, fdz = c.z - player.z, fl = Math.hypot(fdx, fdz) || 1;
+            const nx = c.x + (fdx / fl) * c.speed * 1.45 * dt, nz = c.z + (fdz / fl) * c.speed * 1.45 * dt;
+            if (getIslandHeight(nx, nz) > 0.6) { c.x = nx; c.z = nz; }
+            c.facing = Math.atan2(fdx, fdz);
+          } else {
+            c.patrolTimer -= dt;
+            if (c.patrolTimer <= 0) {
+              c.patrolTimer = 2.5 + Math.random() * 4;
+              const ang = Math.random() * Math.PI * 2, rad = 10 + Math.random() * 55;
+              c.patrolTarget = { x: Math.cos(ang) * rad, z: Math.sin(ang) * rad };
+            }
+            const tdx = c.patrolTarget.x - c.x, tdz = c.patrolTarget.z - c.z, td = Math.hypot(tdx, tdz);
+            if (td > 2) {
+              const nx = c.x + (tdx / td) * c.speed * 0.45 * dt, nz = c.z + (tdz / td) * c.speed * 0.45 * dt;
+              if (getIslandHeight(nx, nz) > 0.6) { c.x = nx; c.z = nz; }
+              c.facing = Math.atan2(tdx, tdz);
+            }
+          }
+          c.mesh.position.set(c.x, Math.max(WATER_LEVEL, getIslandHeight(c.x, c.z)), c.z);
+          c.mesh.rotation.y = c.facing;
+          if (c.legs) c.legs.forEach((lg, li) => { lg.rotation.x = Math.sin(t * 7 + li * Math.PI) * (c.fleeTimer > 0 ? 0.5 : 0.22); });
+          continue;
+        }
         const canTargetPlayer = c.kind === 'shark' ? inWater : true;
         const inSight = canTargetPlayer && dToP < c.visionRange * noiseFactor && dotFwd > c.fovDot;
         const heard = canTargetPlayer && dToP < c.hearRange * (sprinting && moving ? 1.5 : 1.0);
@@ -4245,6 +5296,44 @@
         if (c.kind === 'snake' && c.segs) {
           c.segs.forEach((seg, i) => { seg.position.x = Math.sin(t * 8.5 - i * 0.8 + c.x) * 0.14; });
         }
+        // Special skills per monster type!
+        c.skillCd = Math.max(0, (c.skillCd || 0) - dt);
+        if (c.aiState === 'chase' && c.skillCd <= 0) {
+          if (c.kind === 'golem' && dToP > 4.2 && dToP < 24) {
+            c.skillCd = 3.2;
+            spawnLavaBall(c.x, c.mesh.position.y + 2.2, c.z, player.x, player.y - 0.3, player.z, 15);
+            AudioFX.noise(0.18, 260, 0.14);
+            toast('🌋 Quái Lava phun cầu dung nham!');
+          } else if (c.kind === 'crab' && dToP > 2.8 && dToP < 10) {
+            c.skillCd = 4.2;
+            c.x += dirX * 3.4; c.z += dirZ * 3.4;
+            spawnParticles(c.x, c.mesh.position.y + 0.4, c.z, 0xf2713c, 5, 3);
+          } else if (c.kind === 'shark' && inWater && dToP > 3.5 && dToP < 13) {
+            c.skillCd = 4.5;
+            const sx = c.x + dirX * 4.5, sz = c.z + dirZ * 4.5;
+            if (getIslandHeight(sx, sz) < -0.2) { c.x = sx; c.z = sz; }
+            spawnParticles(c.x, WATER_LEVEL + 0.2, c.z, 0xffffff, 7, 3.8);
+            toast('🦈 Cá mập cuồng sát lao tới!');
+          } else if (c.kind === 'zombie' && dToP < 18) {
+            c.skillCd = 8.5;
+            let rallied = 0;
+            creatures.forEach(o => {
+              if (o !== c && !o.dying && o.kind === 'zombie' && o.aiState !== 'chase' && dist2D(o.x, o.z, c.x, c.z) < 22) {
+                o.aiState = 'chase'; o.loseTimer = 0; rallied++;
+              }
+            });
+            if (rallied > 0) toast(`🧟 Zombie hú gọi thêm ${rallied} xác sống!`);
+          } else if (c.kind === 'spirit' && dToP > 6.5 && dToP < 20) {
+            c.skillCd = 5.5;
+            spawnParticles(c.x, c.mesh.position.y + 1.0, c.z, 0x8b44cc, 8, 3.5);
+            const ba = Math.random() * Math.PI * 2;
+            const bx = player.x + Math.cos(ba) * 5.2, bz = player.z + Math.sin(ba) * 5.2;
+            if (getIslandHeight(bx, bz) > 0.3) { c.x = bx; c.z = bz; }
+            spawnParticles(c.x, c.mesh.position.y + 1.0, c.z, 0xc77dff, 8, 3.5);
+            toast('👻 Bóng đêm dịch chuyển áp sát!');
+          }
+        }
+
         // Ranged shotgun pirate attack when chasing!
         if (c.kind === 'pirate' && c.weapon === 'shotgun' && c.aiState === 'chase' && dToP < 18 && dToP > 2.4 && c.atkCooldown <= 0) {
           c.atkCooldown = 2.6;
@@ -4257,19 +5346,88 @@
           } else {
             toast('💨 Đạn hải tặc sượt qua bên cạnh!');
           }
-        } else if (c.aiState === 'chase' && dToP < c.radius + 0.9 && c.atkCooldown <= 0) {
+        } else if (c.aiState === 'chase' && dToP < (c.kind === 'pirate' ? c.radius + 1.85 : c.radius + 0.9) && c.atkCooldown <= 0) {
           c.atkCooldown = 1.3;
           state.hp = Math.max(0, state.hp - c.dmg); state.hurtTimer = 0.35; AudioFX.hit();
-          toast(`${c.name} tấn công! (-${c.dmg} Máu)`);
+          if (c.kind === 'snake') {
+            state.poisonTimer = 4.0;
+            toast(`🐍 ${c.name} cắn tiêm nọc độc! (-${c.dmg} Máu, Trúng độc 4s)`);
+          } else if (c.kind === 'bogger') {
+            state.slowTimer = 3.0;
+            toast(`🟢 ${c.name} ném bùn trói chân! (-${c.dmg} Máu, Chậm 3s)`);
+          } else if (c.kind === 'frost') {
+            state.warmth = clamp(state.warmth - 18, 0, 100);
+            state.slowTimer = Math.max(state.slowTimer, 2.2);
+            toast(`❄️ ${c.name} phả hơi băng! (-${c.dmg} Máu, -18 Ấm)`);
+          } else {
+            toast(`${c.name} tấn công! (-${c.dmg} Máu)`);
+          }
         }
       }
 
+      for (const s of structures) {
+        if (s.type === 'campfire' && s.roast && !s.roast.cooked && s.fuel > 0) {
+          s.roast.progress += dt;
+          if (Math.random() < 0.08) spawnParticles(s.x, s.y + 0.72, s.z, 0xffaa33, 1, 1.4);
+          if (s.roast.progress >= 10) {
+            s.roast.cooked = true;
+            worldGroup.remove(s.roast.mesh);
+            const cMesh = createCarcassMesh(s.roast.kind, true);
+            cMesh.position.set(s.x, s.y + 0.55, s.z);
+            worldGroup.add(cMesh);
+            s.roast.mesh = cMesh;
+            toast(s.roast.kind === 'pig' ? '🍖 Heo quay đã chín! Nhấn [E] để ăn (3 phần).' : '🍖 Gà quay đã chín! Nhấn [E] để ăn (3 phần).');
+          }
+        }
+      }
+      const lv = $('lowhp-vignette');
+      if (lv) {
+        if (state.downed) lv.style.opacity = '0.82';
+        else if (state.hp < 45) {
+          const baseOp = clamp((45 - state.hp) / 40, 0, 1) * 0.78;
+          const pulse = state.hp < 25 ? (0.5 + 0.5 * Math.sin(t * 5.2)) * 0.16 : 0;
+          lv.style.opacity = String(clamp(baseOp + pulse, 0, 0.92));
+        } else lv.style.opacity = '0';
+      }
+      if (axeBloodTimer > 0) {
+        axeBloodTimer -= dt;
+      } else if (axeBloodOpacity > 0) {
+        axeBloodOpacity = Math.max(0, axeBloodOpacity - dt * 0.45);
+        if (axeBloodOpacity === 0) axeBloodHits = 0;
+      }
+      if (axeBloodMeshes.length) {
+        axeBloodMeshes.forEach(bm => { if (bm.material) bm.material.opacity = axeBloodOpacity; });
+      }
+      if (bowCharging) {
+        bowCharge = clamp(bowCharge + dt / 1.1, 0, 1);
+        const bw = $('bow-charge-wrap'), bf = $('bow-charge-fill');
+        if (bw) bw.classList.add('show');
+        if (bf) bf.style.width = `${Math.round(bowCharge * 100)}%`;
+        if (bowArrowMesh) bowArrowMesh.position.z = -0.18 + bowCharge * 0.24;
+        if (bowStrMesh) bowStrMesh.position.z = 0.125 + bowCharge * 0.16;
+      } else {
+        if (bowArrowMesh) bowArrowMesh.position.z = lerp(bowArrowMesh.position.z, -0.18, Math.min(1, dt * 14));
+        if (bowStrMesh) bowStrMesh.position.z = lerp(bowStrMesh.position.z, 0.125, Math.min(1, dt * 14));
+      }
       const target = findLookTarget();
       const promptBox = $('prompt-box'), promptHp = $('prompt-hp');
       const nearPond = dist2D(player.x, player.z, POND_CENTER.x, POND_CENTER.z) < POND_CENTER.r + 3.5;
+      const canInteract = !!state.carryingCarcass || (target && (target.cat === 'carcass' || target.cat === 'drop' || target.cat === 'structure' || (target.cat === 'resource' && target.obj.kind === 'bush' && target.obj.hasBerries))) || nearPond;
+      const tiBtn = $('t-interact');
+      if (tiBtn) tiBtn.classList.toggle('show', !!canInteract);
       if (target) {
         $('crosshair').classList.add('active'); promptBox.classList.add('show');
-        if (target.cat === 'drop') {
+        if (target.cat === 'teammate') {
+          const hasB = (state.inv.bandage || 0) > 0;
+          $('prompt-text').textContent = hasB
+            ? `🩸 ${target.obj.name || 'Đồng đội'} đang gục • [E] Cứu (🩹 Băng gạc)`
+            : `🩸 ${target.obj.name || 'Đồng đội'} đang gục • [E] Bưng đi (cần Băng gạc để cứu)`;
+          promptHp.style.display = 'none';
+        } else if (target.cat === 'carcass') {
+          const ca = target.obj;
+          $('prompt-text').textContent = `${ca.kind === 'pig' ? '🐖 Xác heo' : '🐔 Xác gà'} • [E] Bưng lên`;
+          promptHp.style.display = 'none';
+        } else if (target.cat === 'drop') {
           const dItem = target.obj;
           const m = ITEM_META[dItem.id];
           $('prompt-text').textContent = `📦 ${m.icon} ${m.name}${dItem.qty > 1 ? ` ×${dItem.qty}` : ''} • [E] Nhặt lại`;
@@ -4287,11 +5445,13 @@
         } else {
           const s = target.obj;
           const lbl = s.type === 'campfire'
-            ? (s.fuel <= 0 ? '🔥 Lửa đã tắt (0%) • [E] Thêm gỗ đốt lại' : `🔥 Lửa trại (${Math.round(s.fuel)}%) • [E] Thêm gỗ / Nướng`)
-            : s.type === 'shelter' ? '⛺ Túp lều lá • [E] Ngủ qua đêm'
+            ? (s.roast ? (s.roast.cooked ? `🍖 ${s.roast.kind === 'pig' ? 'Heo quay' : 'Gà quay'} (${s.roast.bitesLeft}/3 phần) • [E] Ăn` : `🔥 Đang nướng (${Math.min(10, Math.round(s.roast.progress))}/10s)...`)
+              : state.carryingCarcass ? `🔥 Lửa trại • [E] Đặt ${state.carryingCarcass.kind === 'pig' ? 'Heo' : 'Gà'} lên nướng`
+              : (s.fuel <= 0 ? '🔥 Lửa đã tắt (0%) • [E] Thêm gỗ đốt lại' : `🔥 Lửa trại (${Math.round(s.fuel)}%) • [E] Thêm gỗ`))
+            : s.type === 'shelter' ? (s.pirateHouse ? '🏴‍☠️ Nhà cướp biển' : `⛺ Túp lều Cấp ${s.level || 1} • [E] Ngủ${(s.level || 1) < 3 ? ' • [U] Nâng cấp' : ' (Tối đa)'}`)
             : s.type === 'collector' ? (s.charge >= 25 ? 'Hứng nước • [E] Uống' : 'Hứng nước (đang tích...)')
             : s.type === 'chest' ? '📦 Rương gỗ 4×4 • [E] Mở rương'
-            : s.type === 'raft' ? '🛶 Bè khám phá • [E] CHÈO QUA 4 ĐẢO' : 'Rào gỗ bảo vệ';
+            : s.type === 'raft' ? (state.ridingRaft === s ? '🛶 Đang lái bè • [E] Xuống bè' : '🛶 Bè lái được • [E] Lên lái') : 'Rào gỗ bảo vệ';
           $('prompt-text').textContent = lbl;
           promptHp.style.display = 'none';
         }
@@ -4370,7 +5530,7 @@
     const c = document.createElement('canvas'); c.width = 256; c.height = 64;
     const ctx = c.getContext('2d');
     ctx.clearRect(0, 0, c.width, c.height);
-    ctx.font = 'bold 28px Courier New, monospace';
+    ctx.font = 'bold 28px VT323, monospace';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const label = (text || 'Player').slice(0, 16);
     ctx.lineWidth = 6; ctx.strokeStyle = '#0c0c14';
@@ -4536,12 +5696,14 @@
             name: p.name || 'Player',
             shirtColor: p.shirtColor,
             pantsColor: p.pantsColor,
+            downed: !!p.downed,
             x: p.x || 0, y: p.y || 2, z: p.z || 0, yaw: p.yaw || 0,
             tx: p.x || 0, ty: p.y || 2, tz: p.z || 0, tyaw: p.yaw || 0
           };
           addChatMessage('SYSTEM', `${p.name || 'Player'} đã vào phòng!`, true);
         } else {
           const rp = remotePlayers[id];
+          rp.downed = !!p.downed;
           rp.tx = p.x || 0; rp.ty = p.y || 2; rp.tz = p.z || 0; rp.tyaw = p.yaw || 0;
           if (p.shirtColor && p.shirtColor !== rp.shirtColor) {
             rp.shirtColor = p.shirtColor; rp.shirtMat.color.set(p.shirtColor);
@@ -4569,11 +5731,44 @@
       addChatMessage(m.sender || 'Player', m.text || '', false);
     });
 
-    if (state.mode !== 'playing') { AudioFX.init(); resetGame(); }
-    addChatMessage('SYSTEM', `Đã tham gia phòng "${roomName}". Nhấn [T] để chat!`, true);
+    // Fetch room hostId & deterministic worldSeed BEFORE generating world!
+    fbDb.ref(`rooms/${roomId}`).once('value', metaSnap => {
+      const meta = metaSnap.val() || {};
+      roomHostId = meta.hostId || localPlayerId;
+      isOnlineHost = (roomHostId === localPlayerId);
+      activeOnlineSeed = meta.worldSeed || 1337;
+      AudioFX.init();
+      resetGame();
+      subscribeWorldSync(roomId);
+    fbDb.ref(`rooms/${roomId}/revives/${localPlayerId}`).on('value', snap => {
+      if (snap.exists() && state.downed) {
+        state.downed = false; state.hp = 45;
+        if ($('downed-banner')) $('downed-banner').classList.remove('show');
+        snap.ref.remove().catch(() => {});
+        AudioFX.craft();
+        toast('🩹 Bạn đã được đồng đội cứu sống! (+45 Máu)');
+      }
+    });
+    fbDb.ref(`rooms/${roomId}/carry/${localPlayerId}`).on('value', snap => {
+      const d = snap.val();
+      if (d && state.downed) {
+        player.x = d.x; player.z = d.z;
+        player.y = Math.max(WATER_LEVEL, getIslandHeight(d.x, d.z)) + player.height;
+      }
+    });
+      addChatMessage('SYSTEM', `Đã tham gia "${roomName}" (${isOnlineHost ? 'Chủ phòng' : 'Khách'} • Seed #${activeOnlineSeed})!`, true);
+    });
+  }
+
+  function detachWorldSync() {
+    [roomRemovedResRef, roomBerriesRef, roomDropsRef, roomStructsRef, roomCreaturesRef, roomHitsRef, roomTimeRef].forEach(ref => { if (ref) ref.off(); });
+    roomRemovedResRef = roomBerriesRef = roomDropsRef = roomStructsRef = roomCreaturesRef = roomHitsRef = roomTimeRef = null;
+    remoteCreatureMap.clear();
   }
 
   function leaveOnlineRoom(silent = false) {
+    detachWorldSync();
+    activeOnlineSeed = null; roomHostId = null; isOnlineHost = true;
     if (onlineRoomId && fbReady) {
       const rid = onlineRoomId;
       if (roomPlayersRef) { roomPlayersRef.off(); roomPlayersRef = null; }
@@ -4601,10 +5796,12 @@
     const maxP = clamp(parseInt($('select-max-players').value, 10) || 4, 2, 5);
     const newRef = fbDb.ref('rooms').push();
     const rid = newRef.key;
+    const roomSeed = Math.floor(Math.random() * 90000000) + 10000;
     newRef.set({
       name: rName,
       maxPlayers: maxP,
       hostId: localPlayerId,
+      worldSeed: roomSeed,
       createdAt: firebase.database.ServerValue.TIMESTAMP
     }).then(() => {
       joinOnlineRoom(rid, rName, maxP);
@@ -4613,16 +5810,164 @@
     });
   }
 
+
+  function spawnCreatureByKind(kind, x, z) {
+    if (kind === 'crab') return createCrab(x, z);
+    if (kind === 'snake') return createSnake(x, z);
+    if (kind === 'golem') return createGolem(x, z);
+    if (kind === 'bogger') return createBogger(x, z);
+    if (kind === 'frost') return createFrost(x, z);
+    if (kind === 'shark') return createShark(x, z);
+    if (kind === 'zombie') return createZombie(x, z);
+    if (kind === 'spirit') return createNightSpirit(x, z);
+    if (kind === 'pirate') return createPirate(x, z, 'axe');
+    return createCrab(x, z);
+  }
+
+  function subscribeWorldSync(roomId) {
+    detachWorldSync();
+    // 1. Removed resources (trees / rocks / crates)
+    roomRemovedResRef = fbDb.ref(`rooms/${roomId}/removedRes`);
+    roomRemovedResRef.on('child_added', snap => {
+      const uid = snap.key;
+      const idx = resources.findIndex(r => r.uid === uid);
+      if (idx !== -1) {
+        worldGroup.remove(resources[idx].mesh);
+        resources.splice(idx, 1);
+      }
+    });
+    // 2. Picked berry bushes
+    roomBerriesRef = fbDb.ref(`rooms/${roomId}/berries`);
+    roomBerriesRef.on('child_added', snap => {
+      const r = resources.find(o => o.uid === snap.key);
+      if (r && snap.val() === false) {
+        r.hasBerries = false;
+        const b = r.mesh.getObjectByName('berries'); if (b) b.visible = false;
+      }
+    });
+    // 3. Dropped items on ground
+    roomDropsRef = fbDb.ref(`rooms/${roomId}/drops`);
+    roomDropsRef.on('child_added', snap => {
+      const d = snap.val(); if (!d) return;
+      spawnDroppedItemLocal(snap.key, d.id, d.qty, d.x, d.y, d.z);
+    });
+    roomDropsRef.on('child_changed', snap => {
+      const d = snap.val(); if (!d) return;
+      const local = droppedItems.find(o => o.dropId === snap.key);
+      if (local) local.qty = d.qty;
+    });
+    roomDropsRef.on('child_removed', snap => {
+      const idx = droppedItems.findIndex(o => o.dropId === snap.key);
+      if (idx !== -1) {
+        worldGroup.remove(droppedItems[idx].mesh);
+        droppedItems.splice(idx, 1);
+      }
+    });
+    // 4. Player-built structures
+    roomStructsRef = fbDb.ref(`rooms/${roomId}/structures`);
+    roomStructsRef.on('child_added', snap => {
+      const d = snap.val(); if (!d) return;
+      if (structures.some(s => s.sid === snap.key)) return;
+      const mesh = createStructureMesh(d.type, false);
+      mesh.position.set(d.x, d.y, d.z); mesh.rotation.y = d.rot || 0;
+      worldGroup.add(mesh);
+      const st = { sid: snap.key, type: d.type, mesh, x: d.x, y: d.y, z: d.z, rot: d.rot || 0, charge: d.charge ?? 100, fuel: d.fuel ?? 100, items: d.type === 'chest' ? [] : null };
+      if (d.type === 'campfire') {
+        const light = new THREE.PointLight(0xff9636, 2.3, 24, 1.5);
+        light.position.set(d.x, d.y + 1.5, d.z); scene.add(light);
+        fireLights.push(light); st.light = light;
+      }
+      structures.push(st);
+    });
+    roomStructsRef.on('child_changed', snap => {
+      const d = snap.val(); if (!d) return;
+      const st = structures.find(s => s.sid === snap.key);
+      if (st && d.fuel !== undefined) st.fuel = d.fuel;
+    });
+    // 5. Host-authoritative hit queue & creature sync
+    if (isOnlineHost) {
+      roomHitsRef = fbDb.ref(`rooms/${roomId}/hits`);
+      roomHitsRef.on('child_added', snap => {
+        const h = snap.val();
+        snap.ref.remove().catch(() => {});
+        if (!h) return;
+        const c = creatures.find(o => o.nid === h.nid && !o.dying);
+        if (c) damageCreature(c, h.dmg || 15, h.kb || 1.0, true);
+      });
+    } else {
+      roomTimeRef = fbDb.ref(`rooms/${roomId}/worldTime`);
+      roomTimeRef.on('value', snap => {
+        const wt = snap.val(); if (!wt || state.sleeping) return;
+        state.day = wt.day || state.day;
+        state.timeOfDay = wt.timeOfDay ?? state.timeOfDay;
+      });
+      roomCreaturesRef = fbDb.ref(`rooms/${roomId}/creatures`);
+      roomCreaturesRef.on('value', snap => {
+        const map = snap.val() || {};
+        const seen = new Set();
+        Object.entries(map).forEach(([nid, info]) => {
+          seen.add(nid);
+          let c = creatures.find(o => o.nid === nid);
+          if (!c) {
+            c = spawnCreatureByKind(info.k, info.x, info.z);
+            c.nid = nid;
+            c.hp = info.hp; c.maxHp = info.mh;
+            creatures.push(c);
+          }
+          c.netX = info.x; c.netZ = info.z; c.netF = info.f;
+          c.hp = info.hp; c.maxHp = info.mh;
+          c.aiState = info.st || 'patrol';
+          if (info.dy && !c.dying) startCreatureDeath(c);
+        });
+        for (let i = creatures.length - 1; i >= 0; i--) {
+          if (!seen.has(creatures[i].nid) && !creatures[i].dying) {
+            worldGroup.remove(creatures[i].mesh);
+            creatures.splice(i, 1);
+          }
+        }
+      });
+    }
+  }
+
   function syncOnlinePlayers(dt) {
     Object.values(remotePlayers).forEach(rp => {
       rp.x = lerp(rp.x, rp.tx, Math.min(1, dt * 10));
       rp.y = lerp(rp.y, rp.ty, Math.min(1, dt * 10));
       rp.z = lerp(rp.z, rp.tz, Math.min(1, dt * 10));
       rp.yaw = lerp(rp.yaw, rp.tyaw, Math.min(1, dt * 10));
-      rp.mesh.position.set(rp.x, rp.y - player.height, rp.z);
+      rp.mesh.position.set(rp.x, rp.y - player.height + (rp.downed ? 0.35 : 0), rp.z);
       rp.mesh.rotation.y = rp.yaw;
+      rp.mesh.rotation.z = rp.downed ? Math.PI * 0.48 : 0;
     });
     if (!onlineRoomId || !fbReady) return;
+    if (isOnlineHost) {
+      creatureSyncTimer += dt;
+      if (creatureSyncTimer >= 0.25) {
+        creatureSyncTimer = 0;
+        const pack = {};
+        creatures.forEach((c, idx) => {
+          if (!c.nid) c.nid = 'c_' + idx;
+          pack[c.nid] = {
+            k: c.kind, x: Math.round(c.x * 10) / 10, z: Math.round(c.z * 10) / 10,
+            f: Math.round((c.facing || 0) * 100) / 100, hp: Math.round(c.hp), mh: c.maxHp,
+            st: c.aiState || 'patrol', dy: c.dying ? 1 : 0
+          };
+        });
+        fbDb.ref(`rooms/${onlineRoomId}/creatures`).set(pack).catch(() => {});
+      }
+      worldTimeSyncTimer += dt;
+      if (worldTimeSyncTimer >= 1.0) {
+        worldTimeSyncTimer = 0;
+        fbDb.ref(`rooms/${onlineRoomId}/worldTime`).set({ day: state.day, timeOfDay: Math.round(state.timeOfDay * 10000) / 10000 }).catch(() => {});
+      }
+    }
+    if (state.carryingTeammate && onlineRoomId && fbReady) {
+      const fwdC = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+      fbDb.ref(`rooms/${onlineRoomId}/carry/${state.carryingTeammate}`).set({
+        x: Math.round((player.x + fwdC.x * 1.4) * 100) / 100,
+        z: Math.round((player.z + fwdC.z * 1.4) * 100) / 100
+      }).catch(() => {});
+    }
     onlineSyncTimer += dt;
     if (onlineSyncTimer >= 0.1) {
       onlineSyncTimer = 0;
@@ -4630,6 +5975,7 @@
         name: state.playerName || 'Robinson',
         shirtColor: state.shirtColor,
         pantsColor: state.pantsColor,
+        downed: !!state.downed,
         x: Math.round(player.x * 100) / 100,
         y: Math.round(player.y * 100) / 100,
         z: Math.round(player.z * 100) / 100,
@@ -4669,6 +6015,11 @@
   $('btn-refresh-rooms').addEventListener('click', subscribeRoomList);
   $('btn-create-room').addEventListener('click', createOnlineRoom);
   $('btn-leave-room').addEventListener('click', () => leaveOnlineRoom(false));
+  if ($('btn-give-up')) $('btn-give-up').addEventListener('click', () => {
+    state.downed = false;
+    if ($('downed-banner')) $('downed-banner').classList.remove('show');
+    showDeathScreen();
+  });
   $('chat-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const ci = $('chat-input');
